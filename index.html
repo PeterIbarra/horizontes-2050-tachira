@@ -543,6 +543,12 @@ circle.ring.on{stroke:var(--brand)!important;stroke-width:1.1!important}
 .ba-act{display:flex;gap:6px}
 @media (max-width:980px){.tgrid{grid-template-columns:minmax(0,1fr)}.tside{max-height:none;overflow:visible}}
 .noteedit{border-radius:10px;padding:8px}
+.wst .wact{display:none}
+.wst.open .wact{display:flex;gap:6px;margin-top:6px;font-style:normal}
+.wact button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;color:var(--ink);cursor:pointer}
+.wact button[data-del]{color:var(--risk)}
+.bandadd.editing textarea{outline:2px solid var(--rcol)}
+.ba-opts .small{flex:1}
 
 </style>
 </head>
@@ -660,7 +666,7 @@ circle.ring.on{stroke:var(--brand)!important;stroke-width:1.1!important}
           <div class="chips" id="wsel"></div>
         </div>
         <aside class="tside">
-          <div class="ideas-hd"><h3>Todas las ideas de la rueda</h3><p class="small">Cualquier persona puede escribir en cada anillo y pulsar Enter. Toca un anillo del círculo para ir a él; toca una nota del círculo para leerla completa.</p></div>
+          <div class="ideas-hd"><h3>Escribir en la rueda</h3><p class="small">Cualquier persona puede escribir. Elijan el anillo, escriban la idea y pulsen Enter: aparece como nota en la rueda. Toquen una nota de la rueda para leerla completa.</p></div>
           <div id="wheel"></div>
           <datalist id="quienList"><option value="Sector público"><option value="Academia"><option value="Sector privado"><option value="Sociedad civil"><option value="Juventudes"><option value="Cooperación internacional"><option value="Varios actores"></datalist>
         </aside>
@@ -1074,11 +1080,7 @@ function keepInputs(box, fn) {
   fn();
   box.querySelectorAll("[data-keep]").forEach(t => { const k = t.dataset.keep; if (k in vals && t.tagName === "TEXTAREA") t.value = vals[k]; if (focus === k) { t.focus(); if (sel) try { t.setSelectionRange(sel[0], sel[1]); } catch (e) {} } });
 }
-const bandType = { a: "nota", b: "nota" }, bandC = { quien: "", cuando: "" };
-let editDraft = null;
-const TIPOS_AB = [["nota", "Idea"], ["oportunidad", "Oportunidad"], ["riesgo", "Riesgo"]];
-const HORIZ = ["", "Desde ya", "Antes de 2030", "2030–2040", "Hacia 2050"];
-const horizSel = (attr, val) => `<select ${attr} aria-label="Horizonte (opcional)">${HORIZ.map(h => `<option value="${h}"${h === (val || "") ? " selected" : ""}>${h || "Horizonte (opcional)"}</option>`).join("")}</select>`;
+let editFill = null;
 function renderRueda() {
   if (!current || !state.groups[current]) return;
   const g = state.groups[current], act = actOf(current);
@@ -1088,23 +1090,15 @@ function renderRueda() {
   const ns = notesOfW(current, act);
   const cs = centerOf(g, act).map(x => byId[x]);
   const has = cs.length > 0;
-  if (editingNote && !state.notes[editingNote]) { editingNote = null; editDraft = null; }
-  const card = ([id, n]) => {
-    if (editingNote === id && editDraft) {
-      const d = editDraft;
-      return `<form class="noteedit" data-id="${id}"><textarea data-keep="e" data-ed="texto" maxlength="600">${esc(d.texto)}</textarea><div class="ba-opts">${n.anillo === "c" ? `<input data-keep="eq" data-ed="quien" list="quienList" maxlength="80" placeholder="Responsable (opcional)" value="${esc(d.quien)}">${horizSel('data-keep="eh" data-ed="cuando"', d.cuando)}` : TIPOS_AB.map(([v, l]) => `<button type="button" class="chip${d.tipo === v ? " on" : ""} t-${v}" data-etype="${v}">${l}</button>`).join("")}</div><div class="ba-act"><button class="pill primary">Guardar</button><button type="button" class="pill" data-ecancel="1">Cancelar</button></div></form>`;
-    }
-    return `<div class="nt${n.tipo === "oportunidad" ? " op" : n.tipo === "riesgo" ? " ri" : ""}${fl(id)}" data-li="${id}"><span class="tx">${esc(n.texto)}${tagHtml(n)}${actMeta(n)}</span>${canWrite ? `<button class="ed" data-edit="${id}" aria-label="Editar nota" title="Editar">✎</button><button data-del="${id}" aria-label="Borrar nota" title="Borrar">×</button>` : ""}</div>`;
-  };
+  if (editingNote && !state.notes[editingNote]) editingNote = null;
+  const en = editingNote ? state.notes[editingNote] : null;
   const sec = r => {
-    const items = ns.filter(([, n]) => n.anillo === r);
-    const opts = r === "c"
-      ? `<input data-keep="cq" data-bq="1" list="quienList" maxlength="80" placeholder="Responsable (opcional)" value="${esc(bandC.quien)}">${horizSel('data-keep="ch" data-bh="1"', bandC.cuando)}`
-      : TIPOS_AB.map(([v, l]) => `<button type="button" class="chip${bandType[r] === v ? " on" : ""} t-${v}" data-btype="${r}:${v}">${l}</button>`).join("");
-    const add = has && canNote ? `<form class="bandadd" data-ring="${r}"><textarea data-keep="${r}" data-band="${r}" rows="2" maxlength="600" placeholder="${r === "c" ? "Escribe una acción y pulsa Enter" : "Escribe una idea y pulsa Enter"}"></textarea><div class="ba-opts">${opts}<button class="pill primary">Agregar</button></div></form>` : "";
-    return `<section class="rsec2 r${r}${ring === r ? " on" : ""}" data-sec="${r}"><div class="rs-hd"><span class="bl">${RL[r]}</span><span class="bct">${items.length} idea${items.length === 1 ? "" : "s"}</span></div><p class="rs-q">${esc(RINGQ[r])}</p>${items.length ? `<div class="rs-notes">${items.map(card).join("")}</div>` : `<p class="none">Aún no hay ideas en este anillo.</p>`}${add}</section>`;
+    const k = ns.filter(([, n]) => n.anillo === r).length, ed = en && en.anillo === r;
+    const form = has && canNote ? `<form class="bandadd${ed ? " editing" : ""}" data-ring="${r}"><textarea data-keep="${r}${ed ? "e" : ""}" data-band="${r}" rows="3" maxlength="600" placeholder="${r === "c" ? "Escribe una acción y pulsa Enter" : "Escribe una idea y pulsa Enter"}"></textarea><div class="ba-opts">${ed ? `<span class="small">Editando una nota de este anillo</span><button type="button" class="pill" data-ecancel="1">Cancelar</button><button class="pill primary">Guardar cambios</button>` : `<button class="pill primary">Agregar a la rueda</button>`}</div></form>` : "";
+    return `<section class="rsec2 r${r}${ring === r ? " on" : ""}" data-sec="${r}"><div class="rs-hd"><span class="bl">${RL[r]}</span><span class="bct">${k} idea${k === 1 ? "" : "s"} en la rueda</span></div><p class="rs-q">${esc(RINGQ[r])}</p>${form}</section>`;
   };
-  keepInputs($("#wheel"), () => { $("#wheel").innerHTML = has || ns.length ? ["a", "b", "c"].map(sec).join("") : `<p class="empty" style="padding:18px">El relator/a elige el clúster de esta rueda en 1 · Clasificación; después cualquiera puede escribir aquí.</p>`; });
+  keepInputs($("#wheel"), () => { $("#wheel").innerHTML = has ? ["a", "b", "c"].map(sec).join("") : `<p class="empty" style="padding:18px">El relator/a elige el clúster de esta rueda en 1 · Clasificación; después cualquiera puede escribir aquí.</p>`; });
+  if (editFill) { const t = document.querySelector(`textarea[data-band="${editFill.r}"]`); if (t) { t.value = editFill.texto; t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.closest(".rsec2").scrollIntoView({ behavior: "smooth", block: "nearest" }); } editFill = null; }
   const RB = { c: [74, 99], b: [48, 74], a: [22, 48] };
   const RF = { a: "#0a3d6b", b: "#0d4a1f", c: "#7a2f05" };
   const cnt = r => ns.filter(([, n]) => n.anillo === r).length;
@@ -1124,17 +1118,16 @@ function renderRueda() {
       const ang = a0 + (i + 0.5) * step;
       const x = 50 + rr / 2 * Math.cos(ang), y = 50 + rr / 2 * Math.sin(ang);
       const tp = n.tipo === "oportunidad" ? " op" : n.tipo === "riesgo" ? " ri" : "";
-      mk += `<button type="button" class="wst${tp}${w < 12 ? " sm" : ""}${fl(id)}" data-wst="${id}" style="left:${x}%;top:${y}%;width:${(w / 2).toFixed(2)}%;--tc:var(--n${r})" title="${esc(n.texto)}" aria-label="${esc(n.texto)}"><span>${esc(n.texto)}</span></button>`;
+      mk += `<div role="button" tabindex="0" class="wst${tp}${w < 12 ? " sm" : ""}${fl(id)}" data-wst="${id}" style="left:${x}%;top:${y}%;width:${(w / 2).toFixed(2)}%;--tc:var(--n${r})" title="${esc(n.texto)}" aria-label="${esc(n.texto)}"><span>${esc(n.texto)}</span>${canWrite ? `<em class="wact"><button type="button" data-edit="${id}">Editar</button><button type="button" data-del="${id}">Borrar</button></em>` : ""}</div>`;
     });
   });
-  $("#rwheel").innerHTML = `<div class="wheelbox">${svg}<div class="wcenter">${has ? `<b>${cs.map(x => x.id).join(" + ")}</b><span class="fz">${cs.map(x => esc(x.n)).join(" + ")}</span><span class="y">→ 2050</span>` : "Elijan un clúster<br>en el paso 1"}</div>${mk}</div><p class="hint" style="font-style:normal;text-align:center;margin-top:4px">Toca un anillo para escribir en él · toca una nota para leerla completa · al lado están todas las ideas completas.</p>`;
+  $("#rwheel").innerHTML = `<div class="wheelbox">${svg}<div class="wcenter">${has ? `<b>${cs.map(x => x.id).join(" + ")}</b><span class="fz">${cs.map(x => esc(x.n)).join(" + ")}</span><span class="y">→ 2050</span>` : "Elijan un clúster<br>en el paso 1"}</div>${mk}</div><p class="hint" style="font-style:normal;text-align:center;margin-top:4px">Toca un anillo para escribir en él · toca una nota para leerla completa · los relatores pueden editar o borrar desde la nota abierta.</p>`;
 }
 function startEdit(id) {
   const n = state.notes[id]; if (!n || !canWrite) return;
-  editingNote = id; editDraft = { texto: n.texto, tipo: n.tipo, quien: n.quien || "", cuando: n.cuando || "" };
-  renderRueda(); const t = document.querySelector('.noteedit textarea'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+  editingNote = id; ring = n.anillo; editFill = { r: n.anillo, texto: n.texto }; renderRueda();
 }
-function stopEdit() { editingNote = null; editDraft = null; }
+function stopEdit() { editingNote = null; }
 
 /* ---------- Plenaria ---------- */
 const stickyHtml = (n, cls) => `<div class="stk-n ${cls || ""}"><span class="tx">${esc(n.texto)}${n.tipo === "oportunidad" ? `<span class="tgx op">Oportunidad</span>` : n.tipo === "riesgo" ? `<span class="tgx ri">Riesgo</span>` : ""}${n.anillo === "c" && (n.quien || n.cuando) ? `<span class="who">${[n.quien, n.cuando].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span></div>`;
@@ -1174,9 +1167,7 @@ document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.g) { current = t.dataset.g; if (editingNote) stopEdit(); render(); return; }
   if (t.dataset.step) { step = t.dataset.step; render(); window.scrollTo({ top: 0 }); return; }
-  if (t.dataset.btype) { const [r, v] = t.dataset.btype.split(":"); bandType[r] = v; t.parentElement.querySelectorAll("[data-btype]").forEach(x => x.classList.toggle("on", x === t)); return; }
-  if (t.dataset.etype && editDraft) { editDraft.tipo = t.dataset.etype; t.parentElement.querySelectorAll("[data-etype]").forEach(x => x.classList.toggle("on", x === t)); return; }
-  if (t.dataset.ecancel) { stopEdit(); renderRueda(); return; }
+  if (t.dataset.ecancel) { const ta = t.closest("form").querySelector("textarea"); stopEdit(); renderRueda(); const t2 = document.querySelector(`textarea[data-band="${ta.dataset.band}"]`); if (t2) t2.value = ""; return; }
   if (t.dataset.nf) { nfil = t.dataset.nf; renderNuevas(); return; }
   if (t.dataset.wview) { viewW[current] = Number(t.dataset.wview); renderRueda(); return; }
   if (!canWrite) return;
@@ -1244,20 +1235,17 @@ function submitNote(r, texto, tipo, extra) {
 $("#dform").onsubmit = e => { e.preventDefault(); if (submitNote("d", $("#dtext").value, "nota")) { $("#dtext").value = ""; $("#dtext").focus(); } };
 $("#dtext").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#dform").requestSubmit(); } });
 document.addEventListener("submit", e => {
-  const ef = e.target.closest(".noteedit");
-  if (ef) { e.preventDefault(); if (!canWrite || !editDraft) return; const id = ef.dataset.id, n = state.notes[id]; if (!n) return; const tx = editDraft.texto.trim(); if (!tx) return; updateNote(id, { texto: tx.slice(0, 600), tipo: n.anillo === "c" ? "accion" : editDraft.tipo, quien: n.anillo === "c" ? editDraft.quien.trim().slice(0, 80) : "", cuando: n.anillo === "c" ? editDraft.cuando : "", editado: Date.now() }); stopEdit(); renderRueda(); return; }
   const f = e.target.closest(".bandadd"); if (!f) return; e.preventDefault();
-  const r = f.dataset.ring, ta = f.querySelector("textarea"), txt = ta.value; ta.value = "";
-  const ok = submitNote(r, txt, r === "c" ? "accion" : bandType[r], r === "c" ? { quien: bandC.quien.trim().slice(0, 80), cuando: bandC.cuando } : {});
-  if (!ok) { ta.value = txt; return; }
-  if (r === "c") { bandC.quien = ""; bandC.cuando = ""; renderRueda(); } else { bandType[r] = "nota"; renderRueda(); }
+  const r = f.dataset.ring, ta = f.querySelector("textarea"), txt = ta.value.trim();
+  if (editingNote && state.notes[editingNote] && state.notes[editingNote].anillo === r) {
+    if (!canWrite || !txt) return; const id = editingNote; stopEdit(); ta.value = ""; updateNote(id, { texto: txt.slice(0, 600), editado: Date.now() }); return;
+  }
+  ta.value = "";
+  if (!submitNote(r, txt, r === "c" ? "accion" : "nota")) { ta.value = txt; return; }
   setTimeout(() => { const t2 = document.querySelector(`textarea[data-band="${r}"]`); if (t2) t2.focus(); }, 0);
 });
-document.addEventListener("input", e => { const el = e.target; if (el.dataset && el.dataset.bq) bandC.quien = el.value; if (el.dataset && el.dataset.ed && editDraft) editDraft[el.dataset.ed] = el.value; });
-document.addEventListener("change", e => { const el = e.target; if (el.dataset && el.dataset.bh) bandC.cuando = el.value; if (el.dataset && el.dataset.ed && editDraft) editDraft[el.dataset.ed] = el.value; });
-document.addEventListener("keydown", e => { const ta = e.target.closest && e.target.closest(".noteedit textarea"); if (!ta || e.key !== "Enter" || e.shiftKey) return; e.preventDefault(); ta.closest("form").requestSubmit(); });
 document.addEventListener("keydown", e => { const ta = e.target.closest && e.target.closest("textarea[data-band]"); if (!ta || e.key !== "Enter" || e.shiftKey) return; e.preventDefault(); ta.closest("form").requestSubmit(); });
-document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-wst]"); if (!b) { document.querySelectorAll(".wst.open").forEach(x => x.classList.remove("open")); return; } const was = b.classList.contains("open"); document.querySelectorAll(".wst.open").forEach(x => x.classList.remove("open")); if (!was) b.classList.add("open"); });
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest(".wact")) return; const b = e.target.closest && e.target.closest("[data-wst]"); if (!b) { document.querySelectorAll(".wst.open").forEach(x => x.classList.remove("open")); return; } const was = b.classList.contains("open"); document.querySelectorAll(".wst.open").forEach(x => x.classList.remove("open")); if (!was) b.classList.add("open"); });
 document.addEventListener("click", e => { const c = e.target.closest && e.target.closest("circle[data-ring]"); if (!c) return; ring = c.dataset.ring; renderRueda(); const sec = document.querySelector(`[data-sec="${ring}"]`); if (sec) sec.scrollIntoView({ behavior: "smooth", block: "nearest" }); const t = document.querySelector(`textarea[data-band="${ring}"]`); if (t) t.focus({ preventScroll: true }); });
 
 /* ---------- temporizador (compartido por grupo, en vivo) ---------- */
