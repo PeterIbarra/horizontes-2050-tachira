@@ -494,6 +494,7 @@ circle.ring.on{stroke:var(--ink)!important;stroke-width:2.4!important}
 .bandadd textarea:focus{background:#fff;border-style:solid}
 .nt .tx{white-space:pre-wrap}
 .tside .wcenter .fz{display:none}
+#s1,#s2,#s3,#work,#groupArea{grid-template-columns:minmax(0,1fr)}#s1>*,#s2>*,#s3>*{min-width:0}.tside{min-width:0}
 
 </style>
 </head>
@@ -1116,7 +1117,7 @@ function renderPlen() {
       <h3>${esc(g.nombre || "Grupo")}</h3>${g.relator ? `<div class="ct">Relator/a: ${esc(g.relator)}</div>` : ""}
       ${tv.length ? `<div class="ct"><b>Votos:</b> ${tv.map(([kk, n]) => `${kk.id} ${esc(kk.n)} (${n})`).join(" · ")}</div>` : `<div class="ct">Sin votos registrados.</div>`}
       ${ds.length ? `<div><h5>Notas de discusión</h5><div class="stk stk-d">${ds.map(x => stickyHtml(x)).join("")}</div></div>` : ""}
-      ${g.porque ? `<div><h5>Justificación</h5><p class="jus">${esc(g.porque)}</p></div>` : ""}
+      ${(g.porque || "").trim() ? `<div><h5>Justificación</h5><p class="jus">${esc(g.porque)}</p></div>` : ""}
       ${mv.length ? `<div><h5>Cambios de agrupación</h5><ul>${mv.map(m => `<li>${m.sid} ${esc(sigById[m.sid].nombre)}: ${sigById[m.sid].cl} → ${m.a}${m.motivo ? ` (${esc(m.motivo)})` : ""}</li>`).join("")}</ul></div>` : ""}
       ${selOf(id).length ? `<div class="chips">${selOf(id).map(kk => { const s = state.senales[kk], cc = byId[s.cluster]; return `<span style="--cc:${cc ? cc.col : "var(--brand)"}">${ncode(kk)} · ${esc(s.nombre)}</span>`; }).join("")}</div>` : ""}
       ${ws.map(wheelHtml).join("")}
@@ -1210,7 +1211,7 @@ function submitNote(r, texto, tipo, extra) {
 }
 $("#dform").onsubmit = e => { e.preventDefault(); if (submitNote("d", $("#dtext").value, "nota")) { $("#dtext").value = ""; $("#dtext").focus(); } };
 $("#dtext").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#dform").requestSubmit(); } });
-document.addEventListener("submit", e => { const f = e.target.closest(".bandadd"); if (!f) return; e.preventDefault(); const ta = f.querySelector("textarea"); if (submitNote(f.dataset.ring, ta.value)) { ta.value = ""; setTimeout(() => { const t2 = document.querySelector(`textarea[data-band="${f.dataset.ring}"]`); if (t2) t2.focus(); }, 0); } });
+document.addEventListener("submit", e => { const f = e.target.closest(".bandadd"); if (!f) return; e.preventDefault(); const ta = f.querySelector("textarea"), txt = ta.value; ta.value = ""; if (!submitNote(f.dataset.ring, txt)) { ta.value = txt; } else { setTimeout(() => { const t2 = document.querySelector(`textarea[data-band="${f.dataset.ring}"]`); if (t2) t2.focus(); }, 0); } });
 document.addEventListener("keydown", e => { const ta = e.target.closest && e.target.closest("textarea[data-band]"); if (!ta || e.key !== "Enter" || e.shiftKey) return; e.preventDefault(); ta.closest("form").requestSubmit(); });
 document.addEventListener("click", e => { const c = e.target.closest && e.target.closest("circle[data-ring]"); if (!c || !canNote) return; ring = c.dataset.ring; if (editingNote) stopEdit(); renderRueda(); $("#ntext").focus(); });
 
@@ -1245,7 +1246,7 @@ function csv() {
     const g = state.groups[id];
     topVoted(id).forEach(([c, n]) => rows.push(["voto", g.nombre, g.relator, "", "", `${c.id} ${c.n}`, "", "", "", "", "", n, ""]));
     usedWheels(id).forEach(n => { if (clusterOf(g, n)) rows.push(["centro de rueda", g.nombre, g.relator, n, centerLong(g, n), "", "", "", "", "", "", "", ""]); });
-    if (g.porque) rows.push(["justificación", g.nombre, g.relator, "", "", "", "", "", g.porque, "", "", "", ""]);
+    if ((g.porque || "").trim()) rows.push(["justificación", g.nombre, g.relator, "", "", "", "", "", g.porque, "", "", "", ""]);
     discOf(id).forEach(([, n]) => rows.push(["nota de discusión", g.nombre, g.relator, "", "", "", "", "", n.texto, "", "", "", fmtTime(n.t)]));
     movOf(id).forEach(m => rows.push(["cambio de agrupación", g.nombre, g.relator, "", "", `${m.a} ${byId[m.a].n}`, "", "", `${m.sid} (fila ${sigById[m.sid].fila}) ${sigById[m.sid].nombre} · de ${m.de || sigById[m.sid].cl}${m.motivo ? " · " + m.motivo : ""}`, "", "", "", fmtTime(m.t)]));
     notesOf(id).filter(([, n]) => n.anillo !== "d").forEach(([, n]) => rows.push(["nota", g.nombre, g.relator, n.rueda || 1, centerLong(g, n.rueda || 1), "", `${n.anillo} · ${RLONG[n.anillo]}`, TIPO[n.tipo] || n.tipo, n.texto, n.quien || "", n.cuando || "", "", fmtTime(n.t)]));
@@ -1263,7 +1264,7 @@ function md() {
     o += `## ${g.nombre || "Grupo"}\n\nRelator/a: ${g.relator || "—"}\n\n`;
     const tv = topVoted(id); if (tv.length) o += `**Votos:** ${tv.map(([c, n]) => `${c.id} ${c.n} (${n})`).join(", ")}\n\n`;
     o += wsm.map(n => `**${wsm.length > 1 ? `Rueda ${n} · ` : ""}Clúster en el centro:** ${clusterOf(g, n) ? centerLong(g, n) : "—"}`).join("\n\n") + "\n\n";
-    if (g.porque) o += `**Justificación:** ${g.porque}\n\n`;
+    if ((g.porque || "").trim()) o += `**Justificación:** ${g.porque}\n\n`;
     if (discOf(id).length) o += `**Notas de discusión:**\n\n${discOf(id).map(([, n]) => `- ${n.texto}`).join("\n")}\n\n`;
     if (movOf(id).length) o += `**Cambios de agrupación:**\n\n${movOf(id).map(m => `- ${m.sid} (fila ${sigById[m.sid].fila}) ${sigById[m.sid].nombre}: ${m.de || sigById[m.sid].cl} → ${m.a}${m.motivo ? ` — ${m.motivo}` : ""}`).join("\n")}\n\n`;
     if (selOf(id).length) o += `**Señales nuevas llevadas a la rueda:** ${selOf(id).map(k => `${ncode(k)} ${state.senales[k].nombre}`).join("; ")}\n\n`;
