@@ -1,0 +1,54 @@
+# Horizontes Venezuela 2050 · Táchira — Tablero de futuros
+
+*Anticipando futuros desde las juventudes.* Página estática (un solo `index.html`) para el taller participativo de prospectiva con juventudes del Táchira. Sigue la arquitectura del tablero de Mérida: GitHub + Vercel + Supabase. Esta edición usa **un proyecto de Supabase propio**, con datos independientes de los de Mérida.
+
+## Secciones
+
+- **Resumen**: el ejercicio, resultados de la sesión calculados en vivo, banco de señales y antecedentes documentados («Voces de la Frontera» y el informe Signal Studio de la UCAT). Los antecedentes están separados de los resultados de la sesión.
+- **Universo de señales**: 91 señales de la matriz «Foresight – Identificación de Señales Juventud de Fronteras» (se excluye la fila marcada EJEMPLO). Búsqueda, vista por clúster o por fila del Excel y texto completo de cada señal.
+- **1 · Clasificación**: grupos, relator/a, votos con + y −, resultados ordenados, justificación, cambios de agrupación y señales nuevas.
+- **2 · Trascendencia**: rueda de futuros con el clúster elegido (o varios fusionados) en el centro, varias ruedas por grupo, tres ámbitos, ideas marcadas como oportunidad o riesgo y acciones con responsable y horizonte opcionales. Temporizador compartido por grupo.
+- **3 · Plenaria**: síntesis de todos los grupos y descargas en CSV, Markdown y JSON (respaldo completo).
+
+## Datos y trazabilidad
+
+- `data/senales.json`: banco de señales y clústeres incrustado en la página.
+- `data/asignacion_senales.csv`: tabla revisable con el identificador, la fila del Excel, el clúster y el tipo de asignación de cada señal.
+- El identificador `S###` coincide con la fila del Excel original; por ejemplo, `S006` corresponde a la fila 6.
+- La matriz no trae una columna de clúster. Por eso, la ubicación de cada señal es una **agrupación temática propuesta y revisable**. Solo 8 señales tienen una correspondencia explícita en el informe Signal Studio.
+- «Relación con el tema» se muestra tal como la escribió el participante. No es una implicación hacia 2050.
+- Los nombres de los 16 clústeres provienen de «Voces de la Frontera».
+
+## Base de datos (Supabase)
+
+`supabase/schema.sql` crea las tablas `grupos`, `notas`, `votos` y `senales`, las políticas RLS y la publicación en tiempo real.
+
+| Acción | Quién (validado en la base de datos) |
+|---|---|
+| Leer el tablero | Todos |
+| Agregar ideas en la rueda | Todos |
+| Crear, editar o borrar grupos; elegir y fusionar clústeres; gestionar ruedas; justificación; temporizador | Relatores |
+| Registrar o quitar votos; señales nuevas | Relatores |
+| Editar o borrar notas | Relatores |
+
+El código de relatores **no está en el repositorio**. Se guarda como hash bcrypt en `private.ajustes`. La página lo envía en la cabecera `x-relator` y la función `public.es_relator()` lo valida.
+
+Para cambiar el código, ejecútalo en el editor SQL de Supabase:
+
+```sql
+select private.fijar_codigo('NUEVO-CODIGO-LARGO');
+```
+
+## Publicar en Vercel
+
+1. En vercel.com, elige **Add New… → Project** e importa `PeterIbarra/horizontes-2050-tachira`.
+2. En Framework Preset, selecciona **Other**. No hace falta comando de build; la salida es la raíz.
+3. Pulsa **Deploy**. Cada cambio que se suba a `main` se publica automáticamente.
+
+La URL y la clave *publishable* de Supabase están en `index.html` (`window.TABLERO_CONFIG`). Esa clave puede ser pública: los permisos los imponen las políticas RLS. Nunca se debe subir la clave *secret* ni el código de relatores.
+
+## Aviso
+
+Lo que se escribe en el tablero lo puede leer cualquiera que tenga el enlace. No escribas datos personales.
+
+PNUD Venezuela.
