@@ -465,6 +465,35 @@ footer{font-size:12.5px;color:var(--muted);line-height:1.6}
 #s0>*{min-width:0}
 #ucl{flex:1 1 200px;min-width:0}
 .ro .wbar .wt{cursor:pointer}
+/* v2: notas adhesivas, panel a la derecha, anillos editables */
+.dform{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.dform textarea{flex:1 1 260px;min-height:46px}
+.stk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px;align-items:start}
+.stk-n{position:relative;background:#fff3a6;color:#2b2100;border-radius:4px 4px 4px 14px;padding:10px 26px 12px 12px;font-size:13.5px;font-weight:600;line-height:1.4;box-shadow:0 2px 5px rgba(0,0,0,.14);overflow-wrap:anywhere;white-space:pre-wrap}
+.stk-n:nth-child(3n+2){transform:rotate(.6deg)}.stk-n:nth-child(3n){transform:rotate(-.5deg)}
+.stk-n .x{position:absolute;top:4px;right:4px;border:0;background:none;color:#6b5a00;font-size:16px;line-height:1;padding:0 3px}
+.stk-n .who{display:block;font-size:11.5px;font-weight:700;opacity:.75;margin-top:4px;white-space:normal}
+.stk-n .tgx{background:#fff}
+.stk-a .stk-n{background:#dbeafe;color:#0a2f52}.stk-b .stk-n{background:#dcf3e2;color:#0d3b1c}.stk-c .stk-n{background:#fde4d2;color:#5a2405}
+.pcard .pw{display:grid;gap:8px}
+.pcard h5 .ct{font-weight:600}
+.tgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:16px;align-items:start}
+.tmain{display:grid;gap:14px;min-width:0}
+.tside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;border-radius:12px}
+.tside .panel{max-width:none;margin:0}
+.tside .rw .wheelbox{max-width:300px}
+.tside .wcenter{font-size:10px}.tside .wcenter .y{font-size:20px}.tside .wcenter .fz{font-size:9px}
+@media (max-width:980px){.tgrid{grid-template-columns:minmax(0,1fr)}.tside{position:static;max-height:none;order:-1}}
+circle.ring{cursor:pointer;transition:filter .2s}
+circle.ring:hover{filter:brightness(.95)}
+circle.ring.on{stroke:var(--ink)!important;stroke-width:2.4!important}
+.rq{font-size:6.4px}
+.rc{font-family:var(--display);font-weight:800;font-size:6px}
+.bandadd{display:flex;gap:6px;align-items:flex-end;max-width:640px;width:100%;margin:0 auto}
+.bandadd textarea{flex:1;min-width:0;border:1px dashed rgba(10,47,82,.35);background:rgba(255,255,255,.75);border-radius:10px;padding:8px 10px;resize:vertical;min-height:38px;font-size:13.5px}
+.bandadd textarea:focus{background:#fff;border-style:solid}
+.nt .tx{white-space:pre-wrap}
+.tside .wcenter .fz{display:none}
 
 </style>
 </head>
@@ -532,7 +561,7 @@ footer{font-size:12.5px;color:var(--muted);line-height:1.6}
     </div>
 
     <section id="s1" style="display:grid;gap:14px;margin-top:4px">
-      <div class="guias"><p class="pregunta">¿Cuál o cuáles de estos clústeres consideran más importantes para el <b>rumbo de Venezuela y del Táchira hacia 2050</b>?</p></div>
+      <div class="guias"><p class="pregunta">Pensando en 2050: ¿cuál o cuáles de estos clústeres serán más decisivos para el <b>futuro de Venezuela y del Táchira</b>?</p></div>
       <div class="bar">
         <p class="hint">Los 16 clústeres provienen de «Voces de la Frontera»; la ubicación de cada señal en un clúster es una agrupación propuesta y revisable. El relator/a registra cada voto con + y −; las barras se actualizan en vivo en todas las pantallas.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill" id="sortv" aria-pressed="false">Ordenar por votos</button></div>
@@ -542,11 +571,11 @@ footer{font-size:12.5px;color:var(--muted);line-height:1.6}
         <div class="body" style="grid-template-columns:minmax(0,1fr)"><div class="bars" id="bars"></div></div>
       </div>
       <div class="cgrid" id="cgrid"></div>
-      <div class="box" id="pqbox">
-        <h3>Justificación de la elección</h3>
-        <p class="hint" style="margin-top:-6px">Por qué el grupo eligió el clúster (o los clústeres) para la rueda. La escribe el relator/a.</p>
-        <textarea id="pqtext" maxlength="4000" placeholder="Razones del grupo, con sus palabras"></textarea>
-        <p class="ro-txt" id="pqro"></p>
+      <div class="box" id="discbox">
+        <h3>Notas de discusión</h3>
+        <p class="hint" style="margin-top:-6px">Lo que va saliendo en la conversación del grupo: por qué un clúster pesa más, dudas, desacuerdos. Escriban y pulsen Enter: queda como nota adhesiva. Cualquiera puede agregar notas.</p>
+        <form id="dform" class="dform"><textarea id="dtext" rows="2" maxlength="600" placeholder="Escribe una idea de la discusión y pulsa Enter"></textarea><button class="pill primary" id="dadd">Agregar nota</button></form>
+        <div class="stk stk-d" id="dlist"></div>
       </div>
       <div class="box" id="movbox">
         <h3>Cambios de agrupación</h3>
@@ -575,29 +604,33 @@ footer{font-size:12.5px;color:var(--muted);line-height:1.6}
 
     <section id="s2" style="display:grid;gap:16px;margin-top:4px" hidden>
       <div class="wbar" id="wbar"></div>
-      <div class="r2050"><b>2050</b><span>Imaginemos que ya llegamos a 2050: ¿cómo son Venezuela y el Táchira si este clúster se vuelve la tendencia dominante?</span></div>
-      <div class="rueda">
-        <div class="rw" id="rwheel"></div>
-        <h3 class="lh">Todas las ideas de la rueda</h3>
-        <div class="cw" id="wheel"></div>
-        <div class="panel" id="notePanel">
-          <h3 id="panelTitle">Agregar una idea</h3>
-          <div class="editbar" id="editbar" hidden><span>Editando la idea <b id="editno"></b>.</span><button class="pill" type="button" id="editcancel">Cancelar edición</button></div>
-          <div class="seg ring" id="ringSeg"><button type="button" data-v="a" aria-pressed="true">a · Venezuela y Táchira</button><button type="button" data-v="b" aria-pressed="false">b · Juventudes</button><button type="button" data-v="c" aria-pressed="false">c · Acciones desde ahora</button></div>
-          <p class="hint" id="ringQ" style="font-style:normal;color:var(--ink)"></p>
-          <div class="seg type" id="typeSeg"><button type="button" data-v="nota" aria-pressed="true">Idea</button><button type="button" data-v="oportunidad" aria-pressed="false">Oportunidad</button><button type="button" data-v="riesgo" aria-pressed="false">Riesgo</button></div>
-          <div class="two" id="actFields" hidden>
-            <div class="field"><label for="quien">Responsable (opcional)</label><input id="quien" list="quienList" maxlength="80" placeholder="Quién podría impulsarla"><datalist id="quienList"><option value="Sector público"><option value="Academia"><option value="Sector privado"><option value="Sociedad civil"><option value="Juventudes"><option value="Cooperación internacional"><option value="Varios actores"></datalist></div>
-            <div class="field"><label for="cuando">Horizonte temporal (opcional)</label><select id="cuando"><option value="">Sin definir</option><option>Desde ya</option><option>Antes de 2030</option><option>2030–2040</option><option>Hacia 2050</option></select></div>
-          </div>
-          <form id="noteForm" style="display:grid;gap:8px">
-            <div class="field"><label for="ntext">Idea</label><textarea id="ntext" maxlength="600" placeholder="Una idea por nota, con las palabras del grupo" style="min-height:64px"></textarea></div>
-            <button class="pill primary" id="nadd">Agregar a la rueda</button>
-          </form>
+      <div class="r2050"><b>2050</b><span>Imaginemos que ya llegamos a 2050: ¿cómo son Venezuela y el Táchira si este clúster se volvió la tendencia dominante?</span></div>
+      <div class="tgrid">
+        <div class="tmain">
+          <div class="cw" id="wheel"></div>
+          <div class="chips" id="wsel"></div>
+          <details class="lsd"><summary>Ver las ideas en tres columnas</summary><div class="lists" id="lists"></div></details>
         </div>
+        <aside class="tside">
+          <div class="panel" id="notePanel">
+            <div class="rw" id="rwheel"></div>
+            <h3 id="panelTitle">Agregar una idea</h3>
+            <div class="editbar" id="editbar" hidden><span>Editando una idea.</span><button class="pill" type="button" id="editcancel">Cancelar edición</button></div>
+            <div class="seg ring" id="ringSeg"><button type="button" data-v="a" aria-pressed="true">a · Venezuela y Táchira</button><button type="button" data-v="b" aria-pressed="false">b · Juventudes</button><button type="button" data-v="c" aria-pressed="false">c · Desde hoy</button></div>
+            <p class="hint" id="ringQ" style="font-style:normal;color:var(--ink)"></p>
+            <div class="seg type" id="typeSeg"><button type="button" data-v="nota" aria-pressed="true">Idea</button><button type="button" data-v="oportunidad" aria-pressed="false">Oportunidad</button><button type="button" data-v="riesgo" aria-pressed="false">Riesgo</button></div>
+            <div class="two" id="actFields" hidden>
+              <div class="field"><label for="quien">Responsable (opcional)</label><input id="quien" list="quienList" maxlength="80" placeholder="Quién podría impulsarla"><datalist id="quienList"><option value="Sector público"><option value="Academia"><option value="Sector privado"><option value="Sociedad civil"><option value="Juventudes"><option value="Cooperación internacional"><option value="Varios actores"></datalist></div>
+              <div class="field"><label for="cuando">Horizonte (opcional)</label><select id="cuando"><option value="">Sin definir</option><option>Desde ya</option><option>Antes de 2030</option><option>2030–2040</option><option>Hacia 2050</option></select></div>
+            </div>
+            <form id="noteForm" style="display:grid;gap:8px">
+              <div class="field"><label for="ntext">Idea</label><textarea id="ntext" maxlength="600" placeholder="Una idea por nota, con las palabras del grupo" style="min-height:72px"></textarea></div>
+              <button class="pill primary" id="nadd">Agregar a la rueda</button>
+            </form>
+            <p class="small" style="margin:0">Cualquier persona puede escribir: aquí o directamente en cada anillo de la rueda.</p>
+          </div>
+        </aside>
       </div>
-      <div class="chips" id="wsel"></div>
-      <details class="lsd"><summary>Ver las ideas en tres columnas</summary><div class="lists" id="lists"></div></details>
     </section>
 
     <section id="s3" style="display:grid;gap:14px;margin-top:4px" hidden>
@@ -624,12 +657,13 @@ const byId = Object.fromEntries(CL.map(c => [c.id, c]));
 const sigById = Object.fromEntries(SIG.map(s => [s.id, s]));
 const N_SIG = SIG.length;
 const RINGQ = {
-  a: "Si este clúster se vuelve una tendencia dominante hacia 2050, ¿cómo cambiarían Venezuela y el Táchira?",
-  b: "¿Qué podría significar para las juventudes del Táchira?",
-  c: "¿Qué podemos hacer desde ahora para aprovechar las oportunidades o reducir los riesgos?"
+  a: "Es 2050 y este clúster se volvió la tendencia dominante: ¿cómo son Venezuela y el Táchira?",
+  b: "En esa Venezuela y ese Táchira de 2050, ¿cómo viven, estudian y trabajan las juventudes tachirenses? ¿Qué ganan y qué arriesgan?",
+  c: "¿Qué tenemos que hacer desde hoy para llegar a ese 2050 en Venezuela y el Táchira, o para evitarlo?"
 };
-const RL = { a: "a · Venezuela y Táchira", b: "b · Juventudes", c: "c · Acciones desde ahora" };
-const RLONG = { a: "Cómo cambiarían Venezuela y el Táchira", b: "Qué podría significar para las juventudes del Táchira", c: "Qué podemos hacer desde ahora" };
+const SHORTQ = { a: "¿Cómo son Venezuela y el Táchira en 2050?", b: "¿Cómo viven las juventudes tachirenses en 2050?", c: "¿Qué hacemos desde hoy para ese 2050?" };
+const RL = { a: "a · Venezuela y Táchira en 2050", b: "b · Juventudes en 2050", c: "c · Desde hoy hacia 2050" };
+const RLONG = { a: "Venezuela y el Táchira en 2050", b: "Las juventudes tachirenses en 2050", c: "Qué hacer desde hoy hacia 2050", d: "Notas de discusión" };
 const TIPO = { nota: "Idea", oportunidad: "Oportunidad", riesgo: "Riesgo", accion: "Acción" };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -674,7 +708,7 @@ function deleteGroup(id) {
 }
 function addNote(n) { const id = "n" + uid(); mineIds.add(id); state.notes[id] = n; renderRueda(); enqueue("n" + id, () => sbW.from("notas").insert({ id, ...n })); }
 function updateNote(id, patch) { if (!state.notes[id]) return; Object.assign(state.notes[id], patch); renderRueda(); enqueue("n" + id, () => sbW.from("notas").update(patch).eq("id", id)); }
-function deleteNote(id) { delete state.notes[id]; if (editingNote === id) stopEdit(); renderRueda(); enqueue("n" + id, () => sbW.from("notas").delete().eq("id", id)); }
+function deleteNote(id) { delete state.notes[id]; if (editingNote === id) stopEdit(); if (step === "1") renderDisc(); else renderRueda(); enqueue("n" + id, () => sbW.from("notas").delete().eq("id", id)); }
 function addVoto(v) { const id = "v" + uid(); mineIds.add(id); state.votos[id] = v; onVotes(); enqueue("v" + id, () => sbW.from("votos").insert({ id, ...v })); }
 function delVoto(id) { delete state.votos[id]; onVotes(); enqueue("v" + id, () => sbW.from("votos").delete().eq("id", id)); }
 function addSenal(s) { const id = "s" + uid(); mineIds.add(id); state.senales[id] = s; renderClas(); enqueue("s" + id, () => sbW.from("senales").insert({ id, ...s })); }
@@ -705,7 +739,8 @@ const fusOf = (g, n) => ((((g && g.fusion) || {})[n]) || []).filter(x => byId[x]
 const centerOf = (g, n) => { const c = clusterOf(g, n); return c ? [c, ...fusOf(g, n).filter(x => x !== c)] : []; };
 const centerTxt = (g, n) => centerOf(g, n).join(" + ");
 const centerLong = (g, n) => centerOf(g, n).map(x => `${x} · ${byId[x].n}`).join(" + ");
-const notesOfW = (gid, n) => notesOf(gid).filter(([, x]) => (x.rueda || 1) === n);
+const notesOfW = (gid, n) => notesOf(gid).filter(([, x]) => (x.rueda || 1) === n && x.anillo !== "d");
+const discOf = gid => notesOf(gid).filter(([, x]) => x.anillo === "d");
 const usedWheels = (gid) => { const g = state.groups[gid]; return wheelsOf(g).filter(n => n === 1 || clusterOf(g, n) || notesOfW(gid, n).length); };
 const votosOf = gid => Object.entries(state.votos).filter(([, v]) => v.grupo === gid);
 function tally(gid) { const o = {}; votosOf(gid).forEach(([, v]) => { o[v.cluster] = (o[v.cluster] || 0) + 1; }); return o; }
@@ -743,9 +778,9 @@ function qrHtml() {
   return `<div class="qrw">${img ? `<div class="box2" aria-label="Código QR para abrir el tablero">${img}</div>` : ""}<div style="display:grid;gap:4px;min-width:0"><b style="font-family:var(--display)">Abrir el tablero en el teléfono</b><span class="small">Escanea el código o entra a</span><a href="${esc(url)}">${esc(url)}</a><span class="small">El QR solo abre el tablero; los votos los registran los relatores.</span></div></div>`;
 }
 function sessionCounts() {
-  const gs = groupIds(), ns = Object.values(state.notes);
+  const gs = groupIds(), all = Object.values(state.notes), ns = all.filter(n => n.anillo !== "d");
   const wheels = gs.reduce((a, id) => a + wheelsOf(state.groups[id]).filter(n => clusterOf(state.groups[id], n)).length, 0);
-  return { grupos: gs.length, votos: Object.keys(state.votos).length, ruedas: wheels, ideas: ns.length, op: ns.filter(n => n.tipo === "oportunidad").length, ri: ns.filter(n => n.tipo === "riesgo").length, ac: ns.filter(n => n.anillo === "c").length, nuevas: senalIds().length, mov: allMoves().length };
+  return { grupos: gs.length, votos: Object.keys(state.votos).length, ruedas: wheels, ideas: ns.length, op: ns.filter(n => n.tipo === "oportunidad").length, ri: ns.filter(n => n.tipo === "riesgo").length, ac: ns.filter(n => n.anillo === "c").length, nuevas: senalIds().length, mov: allMoves().length, disc: all.length - ns.length };
 }
 function renderRes() {
   const all = {}; Object.values(state.votos).forEach(v => { all[v.cluster] = (all[v.cluster] || 0) + 1; });
@@ -757,8 +792,8 @@ function renderRes() {
   <div class="rsec"><p class="rk2">El ejercicio de hoy</p><h3>Cuatro pasos</h3>
     <ol class="steps4">
       <li><b>Universo de señales</b>Consultar el banco de ${N_SIG} señales registradas en la matriz, organizadas en 16 clústeres.</li>
-      <li><b>Clasificación</b>Cada grupo vota, con su relator/a, los clústeres más importantes para 2050 y justifica su elección.</li>
-      <li><b>Trascendencia</b>Con el clúster elegido en el centro, el grupo construye la rueda de futuros en tres ámbitos.</li>
+      <li><b>Clasificación</b>Cada grupo vota, con su relator/a, los clústeres más decisivos para la Venezuela y el Táchira de 2050 y anota su discusión.</li>
+      <li><b>Trascendencia</b>Con el clúster elegido en el centro, el grupo imagina el 2050 de Venezuela y el Táchira en tres anillos; cualquiera puede escribir en la rueda.</li>
       <li><b>Plenaria</b>Se comparan los resultados de todos los grupos y se descarga la relatoría.</li>
     </ol>
     <div class="qrslot">${qrHtml()}</div>
@@ -773,6 +808,7 @@ function renderRes() {
       <div class="kpi"><b>${k.op} · ${k.ri}</b><span>oportunidades · riesgos</span></div>
       <div class="kpi"><b>${k.ac}</b><span>acciones</span></div>
       <div class="kpi"><b>${k.nuevas}</b><span>señales nuevas</span></div>
+      <div class="kpi"><b>${k.disc}</b><span>notas de discusión</span></div>
       <div class="kpi"><b>${k.mov}</b><span>cambios de agrupación</span></div>
     </div>
     <div class="rtw">
@@ -953,14 +989,13 @@ function renderClas0() {
     </article>`;
   }).join("");
   document.querySelectorAll("#cgrid .vote button").forEach(b => b.disabled = !canWrite);
-  renderResults(); renderPorque(); renderMov(); renderNuevas();
+  renderResults(); renderDisc(); renderMov(); renderNuevas();
 }
-function renderPorque() {
+function renderDisc() {
   const g = state.groups[current]; if (!g) return;
-  setVal($("#pqtext"), g.porque || "");
-  $("#pqtext").hidden = !canWrite;
-  $("#pqro").hidden = canWrite;
-  $("#pqro").textContent = g.porque || "El relator/a aún no ha escrito la justificación.";
+  const ds = discOf(current);
+  $("#dlist").innerHTML = ds.length ? ds.map(([id, n]) => `<div class="stk-n${fl(id)}" data-li="${id}"><span class="tx">${esc(n.texto)}</span>${canWrite ? `<button class="x" data-del="${id}" aria-label="Borrar nota" title="Borrar">×</button>` : ""}</div>`).join("") : `<p class="hint">Aún no hay notas de discusión en este grupo.</p>`;
+  $("#dtext").disabled = $("#dadd").disabled = !canNote;
 }
 function renderMov() {
   const g = state.groups[current]; if (!g) return;
@@ -1000,6 +1035,12 @@ function renderWbar() {
 }
 const tagHtml = n => n.tipo === "oportunidad" ? `<span class="tg op">Oportunidad</span>` : n.tipo === "riesgo" ? `<span class="tg ri">Riesgo</span>` : "";
 const actMeta = n => n.anillo === "c" && (n.quien || n.cuando) ? `<span class="who">${[n.quien ? "Responsable: " + esc(n.quien) : "", n.cuando ? "Horizonte: " + esc(n.cuando) : ""].filter(Boolean).join(" · ")}</span>` : "";
+function keepInputs(box, fn) {
+  const vals = {}, act = document.activeElement; let focus = null, sel = null;
+  box.querySelectorAll("textarea[data-band]").forEach(t => { vals[t.dataset.band] = t.value; if (t === act) { focus = t.dataset.band; sel = [t.selectionStart, t.selectionEnd]; } });
+  fn();
+  box.querySelectorAll("textarea[data-band]").forEach(t => { if (vals[t.dataset.band]) t.value = vals[t.dataset.band]; if (focus === t.dataset.band) { t.focus(); try { t.setSelectionRange(sel[0], sel[1]); } catch (e) {} } });
+}
 function renderRueda() {
   if (!current || !state.groups[current]) return;
   const g = state.groups[current], act = actOf(current);
@@ -1013,76 +1054,67 @@ function renderRueda() {
   $('#typeSeg [data-v="nota"]').textContent = ring === "c" ? "Acción" : "Idea";
   const ns = notesOfW(current, act);
   const cs = centerOf(g, act).map(x => byId[x]);
-  const core = cs.length ? `<div class="core"><span class="cid">${cs.map(x => x.id).join(" + ")}</span><span class="cnm">${cs.map(x => esc(x.n)).join(" + ")}</span><span class="cy">→ 2050</span>${sl.length ? `<span class="cnw">+ ${sl.length} señal${sl.length > 1 ? "es" : ""} nueva${sl.length > 1 ? "s" : ""}</span>` : ""}</div>` : `<div class="core"><span class="cnm">Elijan un clúster en 1 · Clasificación</span></div>`;
-  const card = (r, [id, n], i) => `<div class="nt${n.tipo === "oportunidad" ? " op" : n.tipo === "riesgo" ? " ri" : ""}${fl(id)}${editingNote === id ? " editing" : ""}" data-li="${id}"><span class="no">${r}${i + 1}</span><span class="tx">${esc(n.texto)}${tagHtml(n)}${actMeta(n)}</span>${canWrite ? `<button class="ed" data-edit="${id}" aria-label="Editar nota ${r}${i + 1}" title="Editar">✎</button><button data-del="${id}" aria-label="Borrar nota ${r}${i + 1}" title="Borrar">×</button>` : ""}</div>`;
+  const has = cs.length > 0;
+  const core = has ? `<div class="core"><span class="cid">${cs.map(x => x.id).join(" + ")}</span><span class="cnm">${cs.map(x => esc(x.n)).join(" + ")}</span><span class="cy">→ 2050</span>${sl.length ? `<span class="cnw">+ ${sl.length} señal${sl.length > 1 ? "es" : ""} nueva${sl.length > 1 ? "s" : ""}</span>` : ""}</div>` : `<div class="core"><span class="cnm">El relator/a elige el clúster de esta rueda en 1 · Clasificación</span></div>`;
+  const card = ([id, n]) => `<div class="nt${n.tipo === "oportunidad" ? " op" : n.tipo === "riesgo" ? " ri" : ""}${fl(id)}${editingNote === id ? " editing" : ""}" data-li="${id}"><span class="tx">${esc(n.texto)}${tagHtml(n)}${actMeta(n)}</span>${canWrite ? `<button class="ed" data-edit="${id}" aria-label="Editar nota" title="Editar">✎</button><button data-del="${id}" aria-label="Borrar nota" title="Borrar">×</button>` : ""}</div>`;
   const band = (r, inner) => {
     const items = ns.filter(([, n]) => n.anillo === r), h = Math.ceil(items.length / 2);
-    const top = items.slice(0, h).map((x, i) => card(r, x, i)).join(""), bot = items.slice(h).map((x, i) => card(r, x, i + h)).join("");
-    return `<div class="band b${r}"><div class="bq"><span class="bl">${RL[r]}</span><span class="bqq"><span class="y2050">2050</span>${esc(RINGQ[r])}</span><span class="bct">${items.length} idea${items.length === 1 ? "" : "s"}</span></div>${top ? `<div class="nts">${top}</div>` : `<p class="none">Aún no hay ideas en este ámbito.</p>`}${inner}${bot ? `<div class="nts">${bot}</div>` : ""}</div>`;
+    const top = items.slice(0, h).map(card).join(""), bot = items.slice(h).map(card).join("");
+    const add = has && canNote ? `<form class="bandadd" data-ring="${r}"><textarea data-band="${r}" rows="1" maxlength="600" placeholder="Escribe aquí una idea para este anillo y pulsa Enter"></textarea><button class="pill">Agregar</button></form>` : "";
+    return `<div class="band b${r}"><div class="bq"><span class="bl">${RL[r]}</span><span class="bqq">${esc(RINGQ[r])}</span><span class="bct">${items.length} idea${items.length === 1 ? "" : "s"}</span></div>${top ? `<div class="nts">${top}</div>` : `<p class="none">Aún no hay ideas en este anillo.</p>`}${add}${inner}${bot ? `<div class="nts">${bot}</div>` : ""}</div>`;
   };
-  $("#wheel").innerHTML = band("c", band("b", band("a", core)));
+  keepInputs($("#wheel"), () => { $("#wheel").innerHTML = band("c", band("b", band("a", core))); });
   const RB = { c: [74, 99], b: [48, 74], a: [22, 48] };
   const RF = { a: "#0a3d6b", b: "#0d4a1f", c: "#7a2f05" };
-  const SHORTQ = { a: "¿Cómo cambiarían Venezuela y el Táchira?", b: "¿Qué significaría para las juventudes del Táchira?", c: "¿Qué podemos hacer desde ahora?" };
-  let svg = `<svg viewBox="0 0 200 200" role="img" aria-label="Rueda de futuros"><defs>${["a", "b", "c"].map(r => { const rr = RB[r][1] - 2.4; return `<path id="tp${r}" d="M 100 ${100 - rr} a ${rr} ${rr} 0 1 1 -0.01 0"/>`; }).join("")}</defs>
-    <circle cx="100" cy="100" r="99" style="fill:var(--ring-c);stroke:#b7d5ef;stroke-width:1"/><circle cx="100" cy="100" r="74" style="fill:var(--ring-b);stroke:#fff;stroke-width:1.6"/><circle cx="100" cy="100" r="48" style="fill:var(--ring-a);stroke:#fff;stroke-width:1.6"/><circle cx="100" cy="100" r="22" style="fill:var(--center);stroke:#fff;stroke-width:1.6"/>
-    ${["a", "b", "c"].map(r => `<text class="rq" style="fill:${RF[r]}"><textPath href="#tp${r}" startOffset="1%">${r.toUpperCase()} · ${esc(SHORTQ[r])}</textPath></text>`).join("")}</svg>`;
-  let mk = "";
-  ["a", "b", "c"].forEach((r, ri) => {
-    const items = ns.filter(([, n]) => n.anillo === r), k = items.length, [r0, r1] = RB[r], inner = r0 + 4.5, outer = r1 - 10.5;
-    const tracks = k > (r === "a" ? 12 : r === "b" ? 18 : 26) ? [inner + (outer - inner) * 0.2, inner + (outer - inner) * 0.85] : [(inner + outer) / 2];
-    items.forEach(([id, n], i) => {
-      const ang = -Math.PI / 2 + (i + 0.5) * 2 * Math.PI / Math.max(k, 1) + 0.12 * ri;
-      const rr = tracks[i % tracks.length], x = 50 + rr / 2 * Math.cos(ang), y = 50 + rr / 2 * Math.sin(ang);
-      const tp = n.tipo === "oportunidad" ? " op" : n.tipo === "riesgo" ? " ri" : "";
-      mk += `<button type="button" class="mk${tp}${fl(id)}" data-mk="${id}" data-tip="${r}${i + 1}" style="left:${x}%;top:${y}%;--tc:var(--n${r})" aria-label="${r}${i + 1}: ${esc(n.texto)}">${i + 1}</button>`;
-    });
-  });
-  $("#rwheel").innerHTML = `<div class="wheelbox">${svg}<div class="wcenter">${cs.length ? `<b>${cs.map(x => x.id).join(" + ")}</b><span class="fz">${cs.map(x => esc(x.n)).join(" + ")}</span><span class="y">→ 2050</span>` : "Elijan un clúster<br>en el paso 1"}</div>${mk}<div class="wtip" id="wtip" hidden></div></div><p class="hint" style="font-style:normal;text-align:center">Pasa el cursor o toca un número para leer la idea; debajo están todas las ideas completas. Borde verde: oportunidad · borde rojo: riesgo.</p>`;
+  const cnt = r => ns.filter(([, n]) => n.anillo === r).length;
+  const svg = `<svg viewBox="0 0 200 200" role="img" aria-label="Rueda de futuros: toca un anillo para escribir en él"><defs>${["a", "b", "c"].map(r => { const rr = RB[r][1] - 3.2; return `<path id="tp${r}" d="M 100 ${100 - rr} a ${rr} ${rr} 0 1 1 -0.01 0"/>`; }).join("")}</defs>
+    ${["c", "b", "a"].map(r => `<circle class="ring${ring === r ? " on" : ""}" data-ring="${r}" cx="100" cy="100" r="${RB[r][1]}" style="fill:var(--ring-${r});stroke:#fff;stroke-width:1.6"/>`).join("")}
+    <circle cx="100" cy="100" r="22" style="fill:var(--center);stroke:#fff;stroke-width:1.6"/>
+    ${["a", "b", "c"].map(r => `<text class="rq" style="fill:${RF[r]};pointer-events:none"><textPath href="#tp${r}" startOffset="2%">${r.toUpperCase()} · ${esc(SHORTQ[r])}</textPath></text><text x="100" y="${100 + (RB[r][0] + RB[r][1]) / 2 + 3}" text-anchor="middle" class="rc" style="fill:${RF[r]};pointer-events:none">${cnt(r)} idea${cnt(r) === 1 ? "" : "s"}</text>`).join("")}</svg>`;
+  $("#rwheel").innerHTML = `<div class="wheelbox">${svg}<div class="wcenter">${has ? `<b>${cs.map(x => x.id).join(" + ")}</b><span class="fz">${cs.map(x => esc(x.n)).join(" + ")}</span><span class="y">2050</span>` : "Sin clúster"}</div></div><p class="hint" style="font-style:normal;text-align:center;margin-top:4px">Toca un anillo para escribir en él.</p>`;
   const rc = { a: "var(--na)", b: "var(--nb)", c: "var(--nc)" };
   $("#lists").innerHTML = ["a", "b", "c"].map(r => {
     const items = ns.filter(([, n]) => n.anillo === r);
-    return `<div class="lst" style="--rc:${rc[r]};--rs:var(--n${r}-soft)"><h4><span class="badge">${r}</span>${RLONG[r]} <span class="ct">(${items.length})</span></h4>${items.length ? `<ul>${items.map(([id, n], i) =>
-      `<li class="${fl(id).trim()}" data-li="${id}"><span class="no">${r}${i + 1}</span><span class="tx">${esc(n.texto)}${tagHtml(n)}${actMeta(n)}</span>${canWrite ? `<button data-del="${id}" aria-label="Borrar nota">×</button>` : ""}</li>`).join("")}</ul>` : `<p class="none">Aún no hay ideas en este ámbito.</p>`}</div>`;
+    return `<div class="lst" style="--rc:${rc[r]};--rs:var(--n${r}-soft)"><h4><span class="badge">${r}</span>${RLONG[r]} <span class="ct">(${items.length})</span></h4>${items.length ? `<ul>${items.map(([id, n]) =>
+      `<li class="${fl(id).trim()}" data-li="${id}"><span class="tx">${esc(n.texto)}${tagHtml(n)}${actMeta(n)}</span>${canWrite ? `<button data-del="${id}" aria-label="Borrar nota">×</button>` : ""}</li>`).join("")}</ul>` : `<p class="none">Aún no hay ideas en este anillo.</p>`}</div>`;
   }).join("");
   $("#nadd").textContent = editingNote ? "Guardar cambios" : "Agregar a la rueda";
-  $("#nadd").disabled = !canNote || (!cs.length && !editingNote);
-  $("#ntext").placeholder = cs.length ? "Una idea por nota, con las palabras del grupo" : "Primero el relator/a elige el clúster de esta rueda en 1 · Clasificación";
+  $("#nadd").disabled = !canNote || (!has && !editingNote);
+  $("#ntext").placeholder = has ? "Una idea por nota, con las palabras del grupo. Enter para guardar" : "Primero el relator/a elige el clúster de esta rueda en 1 · Clasificación";
 }
 function startEdit(id) {
   const n = state.notes[id]; if (!n || !canWrite) return;
   editingNote = id; ring = n.anillo; ntype = n.tipo === "accion" ? "nota" : n.tipo;
   $("#ntext").value = n.texto; $("#quien").value = n.quien || ""; $("#cuando").value = n.cuando || "";
-  const idx = notesOfW(n.grupo, n.rueda || 1).filter(([, x]) => x.anillo === n.anillo).findIndex(([k]) => k === id);
-  $("#editno").textContent = `${n.anillo}${idx + 1}`; $("#editbar").hidden = false; $("#panelTitle").textContent = "Editar una idea";
-  renderRueda(); $("#notePanel").scrollIntoView({ behavior: "smooth", block: "center" }); $("#ntext").focus();
+  $("#editbar").hidden = false; $("#panelTitle").textContent = "Editar una idea";
+  renderRueda(); $("#notePanel").scrollIntoView({ behavior: "smooth", block: "nearest" }); $("#ntext").focus();
 }
 function stopEdit() { editingNote = null; $("#editbar").hidden = true; $("#panelTitle").textContent = "Agregar una idea"; $("#ntext").value = ""; $("#quien").value = ""; $("#cuando").value = ""; }
 
 /* ---------- Plenaria ---------- */
+const stickyHtml = (n, cls) => `<div class="stk-n ${cls || ""}"><span class="tx">${esc(n.texto)}${n.tipo === "oportunidad" ? `<span class="tgx op">Oportunidad</span>` : n.tipo === "riesgo" ? `<span class="tgx ri">Riesgo</span>` : ""}${n.anillo === "c" && (n.quien || n.cuando) ? `<span class="who">${[n.quien, n.cuando].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span></div>`;
 function renderPlen() {
   const ids = groupIds(), k = sessionCounts();
   const all = {}; Object.values(state.votos).forEach(v => { all[v.cluster] = (all[v.cluster] || 0) + 1; });
   const ranked = CL.filter(c => all[c.id]).sort((a, b) => all[b.id] - all[a.id] || CL.indexOf(a) - CL.indexOf(b));
-  $("#psum").innerHTML = `<div class="kpis"><div class="kpi"><b>${k.grupos}</b><span>grupos</span></div><div class="kpi"><b>${k.votos}</b><span>votos</span></div><div class="kpi"><b>${k.ruedas}</b><span>ruedas con clúster</span></div><div class="kpi"><b>${k.ideas}</b><span>ideas</span></div><div class="kpi"><b>${k.ac}</b><span>acciones</span></div><div class="kpi"><b>${k.nuevas}</b><span>señales nuevas</span></div></div>${ranked.length ? `<p class="small" style="margin:10px 0 0"><b>Votos de todos los grupos:</b> ${ranked.map(c => `${c.id} ${esc(c.n)} (${all[c.id]})`).join(" · ")}</p>` : ""}`;
+  $("#psum").innerHTML = `<div class="kpis"><div class="kpi"><b>${k.grupos}</b><span>grupos</span></div><div class="kpi"><b>${k.votos}</b><span>votos</span></div><div class="kpi"><b>${k.ruedas}</b><span>ruedas con clúster</span></div><div class="kpi"><b>${k.ideas}</b><span>ideas en las ruedas</span></div><div class="kpi"><b>${k.ac}</b><span>acciones</span></div><div class="kpi"><b>${k.disc}</b><span>notas de discusión</span></div></div>${ranked.length ? `<p class="small" style="margin:10px 0 0"><b>Votos de todos los grupos:</b> ${ranked.map(c => `${c.id} ${esc(c.n)} (${all[c.id]})`).join(" · ")}</p>` : ""}`;
   $("#pgrid").innerHTML = ids.map(id => {
     const g = state.groups[id], c = byId[g.cluster];
     const pf = notesOf(id).some(([kk]) => isFresh(kk)) || selOf(id).some(isFresh) ? " flash" : "";
     const ws = usedWheels(id), multi = ws.length > 1;
     const wheelHtml = n => {
       const ns = notesOfW(id, n).map(([, x]) => x), cw = byId[clusterOf(g, n)];
-      const cnt = r => ns.filter(x => x.anillo === r).length;
-      const lst = r => ns.filter(x => x.anillo === r).map((x, i) => `<li><b>${r}${i + 1}</b> ${esc(x.texto)}${x.tipo === "oportunidad" ? `<span class="tgx op">Oportunidad</span>` : x.tipo === "riesgo" ? `<span class="tgx ri">Riesgo</span>` : ""}${x.anillo === "c" && (x.quien || x.cuando) ? ` <span class="who">(${[x.quien, x.cuando].filter(Boolean).map(esc).join(" · ")})</span>` : ""}</li>`).join("");
-      return `<div style="display:grid;gap:6px;${multi ? "border-top:1px solid var(--line);padding-top:8px" : ""}">
+      const of = r => ns.filter(x => x.anillo === r);
+      return `<div class="pw" style="${multi ? "border-top:1px solid var(--line);padding-top:10px" : ""}">
         <div class="cl" style="--cc:${cw ? cw.col : "var(--line)"}"><i></i>${multi ? `Rueda ${n} · ` : ""}${cw ? esc(centerLong(g, n)) : "Sin clúster elegido"}</div>
-        <div class="stats"><span class="tag" style="background:var(--na-soft);color:var(--na)">${cnt("a")} en a</span><span class="tag" style="background:var(--nb-soft);color:var(--nb)">${cnt("b")} en b</span><span class="tag" style="background:var(--nc-soft);color:var(--nc)">${cnt("c")} en c</span></div>
-        ${["a", "b", "c"].filter(r => cnt(r)).map(r => `<h5 style="color:var(--n${r})">${RL[r]}</h5><ul>${lst(r)}</ul>`).join("")}
+        ${["a", "b", "c"].map(r => `<h5 style="color:var(--n${r})">${RL[r]} <span class="ct">(${of(r).length})</span></h5>${of(r).length ? `<div class="stk stk-${r}">${of(r).map(x => stickyHtml(x)).join("")}</div>` : `<p class="small" style="margin:0">Sin ideas.</p>`}`).join("")}
       </div>`;
     };
-    const tv = topVoted(id), mv = movOf(id);
+    const tv = topVoted(id), mv = movOf(id), ds = discOf(id).map(([, x]) => x);
     return `<article class="pcard${pf}" style="--cc:${c ? c.col : "var(--line)"}">
       <h3>${esc(g.nombre || "Grupo")}</h3>${g.relator ? `<div class="ct">Relator/a: ${esc(g.relator)}</div>` : ""}
       ${tv.length ? `<div class="ct"><b>Votos:</b> ${tv.map(([kk, n]) => `${kk.id} ${esc(kk.n)} (${n})`).join(" · ")}</div>` : `<div class="ct">Sin votos registrados.</div>`}
+      ${ds.length ? `<div><h5>Notas de discusión</h5><div class="stk stk-d">${ds.map(x => stickyHtml(x)).join("")}</div></div>` : ""}
       ${g.porque ? `<div><h5>Justificación</h5><p class="jus">${esc(g.porque)}</p></div>` : ""}
       ${mv.length ? `<div><h5>Cambios de agrupación</h5><ul>${mv.map(m => `<li>${m.sid} ${esc(sigById[m.sid].nombre)}: ${sigById[m.sid].cl} → ${m.a}${m.motivo ? ` (${esc(m.motivo)})` : ""}</li>`).join("")}</ul></div>` : ""}
       ${selOf(id).length ? `<div class="chips">${selOf(id).map(kk => { const s = state.senales[kk], cc = byId[s.cluster]; return `<span style="--cc:${cc ? cc.col : "var(--brand)"}">${ncode(kk)} · ${esc(s.nombre)}</span>`; }).join("")}</div>` : ""}
@@ -1092,18 +1124,15 @@ function renderPlen() {
 }
 
 /* ---------- eventos ---------- */
-function hlNote(id, on) { document.querySelectorAll(`[data-mk="${id}"],[data-li="${id}"]`).forEach(x => x.classList.toggle("hl", on)); const tip = document.getElementById("wtip"), m = document.querySelector(`[data-mk="${id}"]`), n = state.notes[id]; if (!tip) return; if (on && m && n) { tip.innerHTML = `<b>${m.dataset.tip}</b> ${esc(n.texto)}${n.tipo === "oportunidad" ? " · Oportunidad" : n.tipo === "riesgo" ? " · Riesgo" : ""}${actMeta(n)}`; tip.style.left = m.style.left; tip.style.top = m.style.top; tip.classList.toggle("up", parseFloat(m.style.top) > 55); tip.style.setProperty("--tc", m.style.getPropertyValue("--tc")); tip.hidden = false; } else if (!on) tip.hidden = true; }
-document.addEventListener("mouseover", e => { const x = e.target.closest("[data-mk],[data-li]"); if (x) hlNote(x.dataset.mk || x.dataset.li, true); });
-document.addEventListener("mouseout", e => { const x = e.target.closest("[data-mk],[data-li]"); if (x) hlNote(x.dataset.mk || x.dataset.li, false); });
 let wdelArmed = false;
 document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t) return;
-  if (t.dataset.mk) { hlNote(t.dataset.mk, true); return; }
   if (t.dataset.g) { current = t.dataset.g; if (editingNote) stopEdit(); render(); return; }
   if (t.dataset.step) { step = t.dataset.step; render(); window.scrollTo({ top: 0 }); return; }
   if (t.closest("#ringSeg")) { ring = t.dataset.v; renderRueda(); $("#ntext").focus(); return; }
   if (t.closest("#typeSeg")) { ntype = t.dataset.v; renderRueda(); return; }
   if (t.dataset.nf) { nfil = t.dataset.nf; renderNuevas(); return; }
+  if (t.dataset.ring && !t.closest("#ringSeg")) { ring = t.dataset.ring; renderRueda(); $("#ntext").focus(); return; }
   if (t.dataset.wview) { viewW[current] = Number(t.dataset.wview); renderRueda(); return; }
   if (!canWrite) return;
   if (t.dataset.vote) { castVote(current, t.dataset.vote, Number(t.dataset.d)); return; }
@@ -1142,7 +1171,7 @@ $("#gdel").onclick = e => {
   delArmed = false; e.currentTarget.textContent = "Eliminar grupo"; e.currentTarget.classList.remove("danger"); deleteGroup(current);
 };
 const bindText = (sel, field, delay = 400) => $(sel).addEventListener("input", e => { if (!current || !canWrite) return; patchGroup(current, { [field]: e.target.value }, delay); if (field === "nombre") { const b = $("#gchips").querySelector(`[data-g="${current}"]`); if (b) b.textContent = e.target.value || "Grupo"; } });
-bindText("#gname", "nombre"); bindText("#grel", "relator"); bindText("#pqtext", "porque", 700);
+bindText("#gname", "nombre"); bindText("#grel", "relator");
 $("#mform").onsubmit = e => {
   e.preventDefault(); if (!canWrite || !current) return;
   const sid = $("#msig").value, a = $("#mdst").value, s = sigById[sid]; if (!s || !byId[a]) return;
@@ -1157,8 +1186,7 @@ $("#noteForm").onsubmit = e => {
   const g = state.groups[current];
   const fields = { anillo: ring, tipo: ring === "c" && ntype === "nota" ? "accion" : ntype, texto: texto.slice(0, 600), quien: ring === "c" ? $("#quien").value.trim().slice(0, 80) : "", cuando: ring === "c" ? $("#cuando").value : "" };
   if (editingNote) { if (!canWrite) return; updateNote(editingNote, { ...fields, editado: Date.now() }); stopEdit(); renderRueda(); return; }
-  if (!centerOf(g, actOf(current)).length) { showStatus("Primero el relator/a debe elegir el clúster de esta rueda en 1 · Clasificación.", true, 5000); return; }
-  addNote({ grupo: current, rueda: actOf(current), ...fields, t: Date.now() });
+  if (!submitNote(ring, fields.texto, fields.tipo, fields)) return;
   $("#ntext").value = ""; $("#quien").value = ""; $("#cuando").value = ""; $("#ntext").focus();
 };
 $("#editcancel").onclick = () => { stopEdit(); renderRueda(); };
@@ -1170,6 +1198,20 @@ $("#nform").onsubmit = e => {
 };
 $("#ntext").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#noteForm").requestSubmit(); } });
 let rzT = null; window.addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(() => { if (step === "2") renderRueda(); }, 150); });
+
+function submitNote(r, texto, tipo, extra) {
+  if (!canNote || !current) return false;
+  const g = state.groups[current]; texto = String(texto || "").trim(); if (!texto) return false;
+  if (r !== "d" && !centerOf(g, actOf(current)).length) { showStatus("Primero el relator/a debe elegir el clúster de esta rueda en 1 · Clasificación.", true, 5000); return false; }
+  addNote({ grupo: current, rueda: actOf(current), anillo: r, tipo: tipo || (r === "c" ? "accion" : "nota"), texto: texto.slice(0, 600), quien: (extra || {}).quien || "", cuando: (extra || {}).cuando || "", t: Date.now() });
+  if (r === "d") renderDisc();
+  return true;
+}
+$("#dform").onsubmit = e => { e.preventDefault(); if (submitNote("d", $("#dtext").value, "nota")) { $("#dtext").value = ""; $("#dtext").focus(); } };
+$("#dtext").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#dform").requestSubmit(); } });
+document.addEventListener("submit", e => { const f = e.target.closest(".bandadd"); if (!f) return; e.preventDefault(); const ta = f.querySelector("textarea"); if (submitNote(f.dataset.ring, ta.value)) { ta.value = ""; setTimeout(() => { const t2 = document.querySelector(`textarea[data-band="${f.dataset.ring}"]`); if (t2) t2.focus(); }, 0); } });
+document.addEventListener("keydown", e => { const ta = e.target.closest && e.target.closest("textarea[data-band]"); if (!ta || e.key !== "Enter" || e.shiftKey) return; e.preventDefault(); ta.closest("form").requestSubmit(); });
+document.addEventListener("click", e => { const c = e.target.closest && e.target.closest("circle[data-ring]"); if (!c || !canNote) return; ring = c.dataset.ring; if (editingNote) stopEdit(); renderRueda(); $("#ntext").focus(); });
 
 /* ---------- temporizador (compartido por grupo, en vivo) ---------- */
 let localTimer = { total: 900, left: 900, endsAt: null };
@@ -1202,8 +1244,9 @@ function csv() {
     topVoted(id).forEach(([c, n]) => rows.push(["voto", g.nombre, g.relator, "", "", `${c.id} ${c.n}`, "", "", "", "", "", n, ""]));
     usedWheels(id).forEach(n => { if (clusterOf(g, n)) rows.push(["centro de rueda", g.nombre, g.relator, n, centerLong(g, n), "", "", "", "", "", "", "", ""]); });
     if (g.porque) rows.push(["justificación", g.nombre, g.relator, "", "", "", "", "", g.porque, "", "", "", ""]);
+    discOf(id).forEach(([, n]) => rows.push(["nota de discusión", g.nombre, g.relator, "", "", "", "", "", n.texto, "", "", "", fmtTime(n.t)]));
     movOf(id).forEach(m => rows.push(["cambio de agrupación", g.nombre, g.relator, "", "", `${m.a} ${byId[m.a].n}`, "", "", `${m.sid} (fila ${sigById[m.sid].fila}) ${sigById[m.sid].nombre} · de ${m.de || sigById[m.sid].cl}${m.motivo ? " · " + m.motivo : ""}`, "", "", "", fmtTime(m.t)]));
-    notesOf(id).forEach(([, n]) => rows.push(["nota", g.nombre, g.relator, n.rueda || 1, centerLong(g, n.rueda || 1), "", `${n.anillo} · ${RLONG[n.anillo]}`, TIPO[n.tipo] || n.tipo, n.texto, n.quien || "", n.cuando || "", "", fmtTime(n.t)]));
+    notesOf(id).filter(([, n]) => n.anillo !== "d").forEach(([, n]) => rows.push(["nota", g.nombre, g.relator, n.rueda || 1, centerLong(g, n.rueda || 1), "", `${n.anillo} · ${RLONG[n.anillo]}`, TIPO[n.tipo] || n.tipo, n.texto, n.quien || "", n.cuando || "", "", fmtTime(n.t)]));
   });
   senalIds().forEach(k => { const s = state.senales[k], g = state.groups[s.grupo] || {}, c = byId[s.cluster]; rows.push(["señal nueva " + ncode(k), g.nombre || "", g.relator || "", "", "", c ? `${c.id} ${c.n}` : "Tema nuevo", "", "", s.nombre + (s.descripcion ? " — " + s.descripcion : ""), "", "", "", fmtTime(s.t)]); });
   return "﻿" + rows.map(r => r.map(q).join(",")).join("\n");
@@ -1219,6 +1262,7 @@ function md() {
     const tv = topVoted(id); if (tv.length) o += `**Votos:** ${tv.map(([c, n]) => `${c.id} ${c.n} (${n})`).join(", ")}\n\n`;
     o += wsm.map(n => `**${wsm.length > 1 ? `Rueda ${n} · ` : ""}Clúster en el centro:** ${clusterOf(g, n) ? centerLong(g, n) : "—"}`).join("\n\n") + "\n\n";
     if (g.porque) o += `**Justificación:** ${g.porque}\n\n`;
+    if (discOf(id).length) o += `**Notas de discusión:**\n\n${discOf(id).map(([, n]) => `- ${n.texto}`).join("\n")}\n\n`;
     if (movOf(id).length) o += `**Cambios de agrupación:**\n\n${movOf(id).map(m => `- ${m.sid} (fila ${sigById[m.sid].fila}) ${sigById[m.sid].nombre}: ${m.de || sigById[m.sid].cl} → ${m.a}${m.motivo ? ` — ${m.motivo}` : ""}`).join("\n")}\n\n`;
     if (selOf(id).length) o += `**Señales nuevas llevadas a la rueda:** ${selOf(id).map(k => `${ncode(k)} ${state.senales[k].nombre}`).join("; ")}\n\n`;
     wsm.forEach(w => {
@@ -1315,7 +1359,7 @@ render();
     .on("postgres_changes", { event: "*", schema: "public", table: "notas" }, p => {
       if (p.eventType === "INSERT") markFresh(p.new.id);
       if (p.eventType === "DELETE") delete state.notes[p.old.id]; else state.notes[p.new.id] = strip(p.new);
-      if (step === "2") renderRueda(); else if (step === "3" || step === "R") render();
+      if (step === "2") renderRueda(); else if (step === "1") renderDisc(); else if (step === "3" || step === "R") render();
     })
     .on("postgres_changes", { event: "*", schema: "public", table: "votos" }, p => {
       if (p.eventType === "DELETE") delete state.votos[p.old.id]; else state.votos[p.new.id] = strip(p.new);

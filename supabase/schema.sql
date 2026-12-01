@@ -35,6 +35,19 @@ $$;
 revoke all on function public.es_relator() from public;
 grant execute on function public.es_relator() to anon, authenticated;
 
+-- Cambia el código desde la página o la API, solo si la petición trae el código actual en x-relator.
+create or replace function public.cambiar_codigo(nuevo text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.es_relator() then
+    raise exception 'Código de relator no válido' using errcode = '42501';
+  end if;
+  perform private.fijar_codigo(nuevo);
+  return true;
+end $$;
+revoke all on function public.cambiar_codigo(text) from public;
+grant execute on function public.cambiar_codigo(text) to anon, authenticated;
+
 -- ---------- Tablas del taller ----------
 create table if not exists public.grupos (
   id       text primary key check (id ~ '^g[a-z0-9]{4,40}$'),
@@ -55,7 +68,7 @@ create table if not exists public.notas (
   id      text primary key check (id ~ '^n[a-z0-9]{4,40}$'),
   grupo   text not null references public.grupos(id) on delete cascade,
   rueda   int  not null default 1 check (rueda between 1 and 20),
-  anillo  text not null check (anillo in ('a', 'b', 'c')),
+  anillo  text not null check (anillo in ('a', 'b', 'c', 'd')),  -- a/b/c: anillos de la rueda · d: notas de discusión
   tipo    text not null default 'nota' check (tipo in ('nota', 'oportunidad', 'riesgo', 'accion')),
   texto   text not null check (char_length(trim(texto)) between 1 and 600),
   quien   text not null default '' check (char_length(quien) <= 80),

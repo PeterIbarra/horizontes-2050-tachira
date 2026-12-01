@@ -6,9 +6,9 @@
 
 - **Resumen**: el ejercicio, resultados de la sesión calculados en vivo, banco de señales y antecedentes documentados («Voces de la Frontera» y el informe Signal Studio de la UCAT). Los antecedentes están separados de los resultados de la sesión.
 - **Universo de señales**: 91 señales de la matriz «Foresight – Identificación de Señales Juventud de Fronteras» (se excluye la fila marcada EJEMPLO). Búsqueda, vista por clúster o por fila del Excel y texto completo de cada señal.
-- **1 · Clasificación**: grupos, relator/a, votos con + y −, resultados ordenados, justificación, cambios de agrupación y señales nuevas.
-- **2 · Trascendencia**: rueda de futuros con el clúster elegido (o varios fusionados) en el centro, varias ruedas por grupo, tres ámbitos, ideas marcadas como oportunidad o riesgo y acciones con responsable y horizonte opcionales. Temporizador compartido por grupo.
-- **3 · Plenaria**: síntesis de todos los grupos y descargas en CSV, Markdown y JSON (respaldo completo).
+- **1 · Clasificación**: grupos, relator/a, votos con + y −, resultados ordenados, notas de discusión (cualquiera escribe y, al pulsar Enter, la nota queda como nota adhesiva), cambios de agrupación y señales nuevas.
+- **2 · Trascendencia**: rueda de futuros con el clúster elegido (o varios fusionados) en el centro y varias ruedas por grupo. Tiene tres anillos orientados a 2050: Venezuela y el Táchira, las juventudes tachirenses y lo que hay que hacer desde hoy. Cualquiera puede escribir directamente en cada anillo o en el panel de la derecha. Las ideas se pueden marcar como oportunidad o riesgo, y las acciones llevan responsable y horizonte opcionales. Temporizador compartido por grupo.
+- **3 · Plenaria**: síntesis de todos los grupos, con las notas completas como notas adhesivas, y descargas en CSV, Markdown y JSON (respaldo completo).
 
 ## Datos y trazabilidad
 
@@ -26,18 +26,26 @@
 | Acción | Quién (validado en la base de datos) |
 |---|---|
 | Leer el tablero | Todos |
-| Agregar ideas en la rueda | Todos |
-| Crear, editar o borrar grupos; elegir y fusionar clústeres; gestionar ruedas; justificación; temporizador | Relatores |
+| Agregar ideas en la rueda y notas de discusión | Todos |
+| Crear, editar o borrar grupos; elegir y fusionar clústeres; gestionar ruedas; temporizador | Relatores |
 | Registrar o quitar votos; señales nuevas | Relatores |
 | Editar o borrar notas | Relatores |
 
 El código de relatores **no está en el repositorio**. Se guarda como hash bcrypt en `private.ajustes`. La página lo envía en la cabecera `x-relator` y la función `public.es_relator()` lo valida.
 
-Para cambiar el código, ejecútalo en el editor SQL de Supabase:
+Para cambiar el código hay dos vías. La primera es el editor SQL de Supabase:
 
 ```sql
-select private.fijar_codigo('NUEVO-CODIGO-LARGO');
+select private.fijar_codigo('NUEVO-CODIGO');
 ```
+
+La segunda es la API, enviando el código actual en la cabecera `x-relator`:
+
+```
+POST /rest/v1/rpc/cambiar_codigo   {"nuevo": "NUEVO-CODIGO"}
+```
+
+El código debe tener al menos 10 caracteres y no distingue mayúsculas de minúsculas.
 
 ## Publicar en Vercel
 
