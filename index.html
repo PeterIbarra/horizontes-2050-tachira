@@ -920,6 +920,7 @@ $("#uopen").onclick = e => { uopen = !uopen; e.currentTarget.setAttribute("aria-
 /* ---------- render principal ---------- */
 function render() {
   document.body.classList.toggle("ro", !canWrite);
+  if (wantG && state.groups[wantG]) { current = wantG; wantG = null; }
   sameG = lastRG === current; lastRG = current; tShow();
   const ids = groupIds();
   if (current && !state.groups[current]) current = null;
@@ -1232,7 +1233,8 @@ $("#tgo").onclick = () => { const tm = tState(), left = tLeftNow(tm); if (tm.end
 setInterval(tShow, 250);
 
 /* ---------- url ---------- */
-try { const sp = new URLSearchParams(location.search); if (sp.get("g")) current = sp.get("g"); if (["R", "0", "1", "2", "3"].includes(sp.get("paso"))) step = sp.get("paso"); } catch (e) {}
+let wantG = null;
+try { const sp = new URLSearchParams(location.search); if (sp.get("g")) wantG = sp.get("g"); if (["R", "0", "1", "2", "3"].includes(sp.get("paso"))) step = sp.get("paso"); } catch (e) {}
 
 /* ---------- exportaciones ---------- */
 const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
