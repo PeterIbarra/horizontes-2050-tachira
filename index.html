@@ -386,8 +386,8 @@ footer{font-size:12px;color:var(--muted)}
 /* Universo */
 .ucard .meta2{font-size:12px;color:var(--muted);margin:2px 0 0 52px;display:flex;flex-wrap:wrap;gap:4px 12px}
 .ucard .meta2 b{color:var(--ink);font-weight:700}
-.ucard details p.rel{background:var(--sunk);color:var(--ink);border-left:4px solid var(--cc);border-radius:6px;padding:8px 10px;margin-top:8px}
-.ucard details p.rel .lb{display:block;font-family:var(--display);font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.ucard details p.relt{background:var(--sunk);color:var(--ink);border-left:4px solid var(--cc);border-radius:6px;padding:8px 10px;margin-top:8px}
+.ucard details p.relt .lb{display:block;font-family:var(--display);font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 .ucard details .lk{display:flex;flex-direction:column;gap:2px;margin:6px 0 0 52px;font-size:13px;min-width:0}
 .ucard details .lk a{margin-left:0;overflow-wrap:anywhere;word-break:break-word}
 .ucard details .lk span{color:var(--muted);overflow-wrap:anywhere}
@@ -574,6 +574,7 @@ circle.ring.on{stroke:var(--brand)!important;stroke-width:1.1!important}
 body:not(.ro) .seslabel{display:none}
 .ses-cerrada .sesbar{border-color:#e7b84a;background:#fff8e6}
 .ses-cerrada.ro .bandadd,.ses-cerrada.ro #dform{display:none}
+.ucard .tagp.inv{background:#efe9ff;color:#4b3c9a}
 
 </style>
 </head>
@@ -949,7 +950,7 @@ ${BANK.meta && BANK.meta.tachira ? `  <div class="rsec"><p class="rk2">Banco de 
     </div>
   </div>
 ` : `  <div class="rsec"><p class="rk2">Banco de señales</p><h3>Lo que contiene el tablero</h3>
-    ${N_SIG ? `<div class="kpis"><div class="kpi"><b>${N_SIG}</b><span>señales en el banco de esta sesión</span></div><div class="kpi"><b>${CL.length}</b><span>clústeres</span></div><div class="kpi"><b>${nLinks}</b><span>señales con enlace a la fuente</span></div></div>` : ""}
+    ${N_SIG ? `<div class="kpis"><div class="kpi"><b>${N_SIG}</b><span>señales en el banco de esta sesión</span></div><div class="kpi"><b>${CL.length}</b><span>clústeres</span></div><div class="kpi"><b>${nLinks}</b><span>señales con enlace a la fuente</span></div>${SIG.some(x => x.origen === "investigacion") ? `<div class="kpi"><b>${SIG.filter(x => x.origen === "investigacion").length}</b><span>señales complementarias de investigación</span></div>` : ""}</div>` : ""}
     <p class="small" style="margin:0">${N_SIG ? esc((BANK.meta && BANK.meta.nota) || "Las señales son aportes registrados por participantes; no han sido verificadas de forma independiente.") : "El banco de señales de esta sesión todavía no se ha cargado."}</p>
   </div>
 `}
@@ -972,14 +973,16 @@ function keepOpen(sel, fn) {
   box.querySelectorAll("details[data-k]").forEach(d => { if (open.has(d.dataset.k)) d.open = true; });
 }
 function sigItem(s, showCl) {
-  const c = byId[s.cl], mv = allMoves().filter(m => m.sid === s.id);
-  const links = s.links.map(u => safeUrl(u)).filter(Boolean);
+  const c = byId[s.cl], mv = allMoves().filter(m => m.sid === s.id), inv = s.origen === "investigacion";
+  const links = (s.links || []).map(u => safeUrl(u)).filter(Boolean);
+  const tag = inv ? "Señal complementaria · investigación del equipo" : s.doc ? "Correspondencia explícita en Signal Studio" : "Agrupación propuesta · revisable";
   return `<details data-k="${s.id}"><summary><span>${s.id}</span><b style="font-weight:400">${hl(s.nombre)}</b></summary>
-    <div class="meta2"><span><b>Fila</b> ${s.fila} del Excel</span>${s.fecha ? `<span><b>Fecha</b> ${hl(s.fecha)}</span>` : ""}${s.ubicacion ? `<span><b>Ubicación</b> ${hl(s.ubicacion)}</span>` : ""}${showCl ? `<span><b>Clúster</b> ${c.id} · ${esc(c.n)}</span>` : ""}</div>
+    <div class="meta2">${s.fila ? `<span><b>Fila</b> ${s.fila} del Excel</span>` : `<span><b>Origen</b> noticia reciente (no está en la matriz)</span>`}${s.fecha ? `<span><b>Fecha</b> ${hl(s.fecha)}</span>` : ""}${s.ubicacion ? `<span><b>Ubicación</b> ${hl(s.ubicacion)}</span>` : ""}${showCl ? `<span><b>Clúster</b> ${c.id} · ${esc(c.n)}</span>` : ""}</div>
     ${s.descripcion ? `<p>${hl(s.descripcion)}</p>` : ""}
-    ${s.relacion ? `<p class="rel"><span class="lb">Relación con el tema · según la matriz</span>${hl(s.relacion)}</p>` : `<p class="small" style="margin-left:52px">La matriz no registra «Relación con el tema» para esta señal.</p>`}
+    ${inv ? (s.porque ? `<p class="relt"><span class="lb">Por qué se incluye · equipo</span>${hl(s.porque)}</p>` : "") : s.relacion ? `<p class="relt"><span class="lb">Relación con el tema · según la matriz</span>${hl(s.relacion)}</p>` : `<p class="small" style="margin-left:52px">La matriz no registra «Relación con el tema» para esta señal.</p>`}
     ${links.length || s.fuente ? `<div class="lk">${s.fuente ? `<span>Fuente: ${hl(s.fuente)}</span>` : ""}${links.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Ver fuente${links.length > 1 ? " " + (i + 1) : ""}</a>`).join("")}</div>` : `<p class="small" style="margin-left:52px">Sin fuente registrada en la matriz.</p>`}
-    <span class="tagp${s.doc ? " doc" : ""}">${s.doc ? "Correspondencia explícita en Signal Studio" : "Agrupación propuesta · revisable"}</span>${s.doc ? `<p class="small" style="margin-left:52px">${esc(s.doc)}</p>` : ""}
+    ${s.obs ? `<p class="small" style="margin-left:52px">Observación: ${esc(s.obs)}</p>` : ""}
+    <span class="tagp${s.doc ? " doc" : ""}${inv ? " inv" : ""}">${tag}</span>${s.doc ? `<p class="small" style="margin-left:52px">${esc(s.doc)}</p>` : ""}
     ${mv.map(m => `<div class="mov">${esc((state.groups[m.gid] || {}).nombre || "Un grupo")} propone ubicarla en ${m.a} · ${esc(byId[m.a].n)}${m.motivo ? `: ${esc(m.motivo)}` : ""}</div>`).join("")}
   </details>`;
 }
@@ -992,7 +995,7 @@ function renderUni0() {
   let html = "", shown = 0;
   if (uview === "fila") {
     const items = SIG.filter(match); shown = items.length;
-    html = items.length ? `<article class="ucard" style="--cc:var(--brand);grid-column:1/-1"><h3>Banco completo en el orden de la matriz</h3><p class="q">${items.length} de ${N_SIG} señales. El número del identificador coincide con la fila del Excel original.</p>${items.map(s => sigItem(s, true)).join("")}</article>` : "";
+    html = items.length ? `<article class="ucard" style="--cc:var(--brand);grid-column:1/-1"><h3>Banco completo en el orden de la matriz${SIG.some(x => x.origen === "investigacion") ? " (y luego las complementarias)" : ""}</h3><p class="q">${items.length} de ${N_SIG} señales. En los identificadores S###, el número coincide con la fila del Excel original${SIG.some(x => x.origen === "investigacion") ? "; los R## son señales complementarias de investigación" : ""}.</p>${items.map(s => sigItem(s, true)).join("")}</article>` : "";
   } else {
     html = CL.map(c => {
       if (ucl && c.id !== ucl) return "";
