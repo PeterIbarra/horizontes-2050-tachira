@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Horizontes Venezuela 2050 · Táchira: tablero de futuros para el taller de prospectiva con juventudes del Táchira.">
+<meta name="description" content="Horizontes Venezuela 2050: tablero de futuros para talleres de prospectiva con juventudes.">
 <meta name="theme-color" content="#0468B1">
-<title>Horizontes Venezuela 2050 · Táchira</title>
+<title>Horizontes Venezuela 2050</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <style>
@@ -747,13 +747,13 @@ const Q_GENERAL = {
 };
 let BANK = TACHIRA_BANK, CL = [], SIG = [], byId = {}, sigById = {}, N_SIG = 0, Q = Q_TACHIRA;
 const RINGQ = {}, SHORTQ = {}, RL = {}, RLONG = { d: "Notas de discusión" };
-const TIT = () => `Horizontes Venezuela 2050 · ${(BANK.meta && BANK.meta.titulo) || ""}`;
+const TIT = () => (BANK.meta && BANK.meta.titulo) ? `Horizontes Venezuela 2050 · ${BANK.meta.titulo}` : "Horizontes Venezuela 2050";
 function setQuestions(q) { Q = Object.assign({}, Q_GENERAL, q || {}); ["a", "b", "c"].forEach(r => { RINGQ[r] = Q[r]; SHORTQ[r] = Q.short[r]; RL[r] = Q.rl[r]; RLONG[r] = Q.rlong[r]; }); }
 function setBankData(bank) {
   BANK = bank && Array.isArray(bank.CL) ? bank : { CL: [], SIG: [], meta: Object.assign({ titulo: "" }, (bank && bank.meta) || {}) };
   CL = BANK.CL; SIG = BANK.SIG; byId = Object.fromEntries(CL.map(c => [c.id, c])); sigById = Object.fromEntries(SIG.map(s => [s.id, s])); N_SIG = SIG.length;
 }
-setBankData(TACHIRA_BANK); setQuestions(Q_TACHIRA);
+setBankData(null); setQuestions(Q_GENERAL);
 const TIPO = { nota: "Idea", oportunidad: "Oportunidad", riesgo: "Riesgo", accion: "Acción" };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
