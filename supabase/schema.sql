@@ -53,16 +53,20 @@ grant execute on function public.cambiar_codigo(text) to anon, authenticated;
 create table if not exists public.sesiones (
   id     text primary key check (id ~ '^s[a-z0-9-]{1,40}$'),
   nombre text not null check (char_length(trim(nombre)) between 1 and 80),
-  creado bigint not null default (extract(epoch from now()) * 1000)::bigint
+  creado bigint not null default (extract(epoch from now()) * 1000)::bigint,
+  cerrada boolean not null default false,       -- cerrada: los participantes ya no pueden escribir
+  titulo text check (char_length(titulo) <= 80),  -- p. ej. 'Táchira', 'Universidad Metropolitana'
+  banco jsonb,                                   -- banco de señales propio {CL, SIG, meta}; null + titulo 'Táchira' = banco incrustado
+  preguntas jsonb                                -- textos de las preguntas; null = predeterminadas
 );
-insert into public.sesiones (id, nombre) values ('s1', 'Sesión 1') on conflict (id) do nothing;
+insert into public.sesiones (id, nombre, titulo) values ('s1', 'Sesión 1', 'Táchira') on conflict (id) do nothing;
 
 create table if not exists public.grupos (
   id       text primary key check (id ~ '^g[a-z0-9]{4,40}$'),
   sesion   text not null default 's1' references public.sesiones(id),
   nombre   text not null default '' check (char_length(nombre) <= 60),
   relator  text not null default '' check (char_length(relator) <= 80),
-  cluster  text check (cluster ~ '^C([1-9]|1[0-6])$'),
+  cluster  text check (cluster ~ '^C[0-9]{1,3}$'),
   ruedas   jsonb not null default '[]'::jsonb,
   activa   int  not null default 1 check (activa between 1 and 20),
   fusion   jsonb not null default '{}'::jsonb,
@@ -89,7 +93,7 @@ create table if not exists public.notas (
 create table if not exists public.votos (
   id      text primary key check (id ~ '^v[a-z0-9]{4,40}$'),
   grupo   text not null references public.grupos(id) on delete cascade,
-  cluster text not null check (cluster ~ '^C([1-9]|1[0-6])$'),
+  cluster text not null check (cluster ~ '^C[0-9]{1,3}$'),
   persona text not null default 'relator' check (char_length(persona) <= 40),
   t       bigint not null default (extract(epoch from now()) * 1000)::bigint
 );
@@ -97,7 +101,7 @@ create table if not exists public.votos (
 create table if not exists public.senales (
   id          text primary key check (id ~ '^s[a-z0-9]{4,40}$'),
   grupo       text not null references public.grupos(id) on delete cascade,
-  cluster     text check (cluster ~ '^C([1-9]|1[0-6])$'),
+  cluster     text check (cluster ~ '^C[0-9]{1,3}$'),
   nombre      text not null check (char_length(trim(nombre)) between 1 and 140),
   descripcion text not null default '' check (char_length(descripcion) <= 600),
   escala      text not null default '' check (char_length(escala) <= 80),
@@ -130,7 +134,10 @@ create policy "relatores editan grupos" on public.grupos for update to anon, aut
 create policy "relatores borran grupos" on public.grupos for delete to anon, authenticated using ((select public.es_relator()));
 
 -- Notas de la rueda: cualquiera agrega ideas; solo relatores editan o borran
-create policy "todos agregan ideas"     on public.notas for insert to anon, authenticated with check (true);
+create policy "todos agregan ideas en sesiones abiertas" on public.notas for insert to anon, authenticated with check (
+  (select public.es_relator())
+  or exists (select 1 from public.grupos g join public.sesiones s on s.id = g.sesion where g.id = grupo and not s.cerrada)
+);
 create policy "relatores editan notas"  on public.notas for update to anon, authenticated using ((select public.es_relator())) with check ((select public.es_relator()));
 create policy "relatores borran notas"  on public.notas for delete to anon, authenticated using ((select public.es_relator()));
 

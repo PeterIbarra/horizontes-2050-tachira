@@ -4,7 +4,11 @@
 
 ## Sesiones
 
-El selector «Sesión», sobre las pestañas, separa los talleres. Cada sesión guarda sus propios grupos, votos, ruedas, notas y señales nuevas. Al abrir la página se carga la sesión más reciente; también se puede abrir una sesión concreta con `?s=s1`, `?s=s2`, etc. Los relatores pueden crear una sesión nueva y cambiarle el nombre. Las descargas de la Plenaria corresponden a la sesión seleccionada.
+El tablero funciona por sesiones: Sesión 1 · Táchira, Sesión 2 · Universidad Metropolitana y Sesión 3 · Universidad Monteávila. Cada sesión tiene sus propios grupos, votos, ruedas, notas y señales nuevas, y también su propio título, preguntas y **banco de señales** (`sesiones.banco`). La Sesión 1 usa el banco del Táchira incluido en la página.
+
+- Los participantes solo ven la sesión de su enlace (`?s=s2`, por ejemplo). Sin `?s=`, la página abre la sesión abierta más reciente.
+- Una sesión **cerrada** se puede consultar, pero solo los relatores pueden escribir en ella; la base de datos lo impone.
+- Los relatores ven el selector y pueden cambiar de sesión, renombrarla, cerrarla o reabrirla y crear una nueva.
 
 ## Secciones
 
