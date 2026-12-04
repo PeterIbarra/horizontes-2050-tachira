@@ -1002,7 +1002,7 @@ function renderUni0() {
       const items = c.s.map(id => sigById[id]).filter(match), nn = newOf(c.id).filter(nmatch);
       shown += items.length;
       if (!items.length && !nn.length && (q || ucl !== c.id)) return "";
-      return `<article class="ucard" style="--cc:${c.col}"><h3><span style="font-family:var(--display);font-weight:800;font-size:12px;border-radius:6px;padding:3px 7px;${codeStyle(c)}">${c.id}</span>${esc(c.n)}</h3><span class="rec${c.prio ? " p" : ""}">${c.s.length} señal${c.s.length === 1 ? "" : "es"} · ${esc(c.rec)}${BANK.meta && BANK.meta.tachira ? " en «Voces de la Frontera»" : ""}${c.prio ? " · prioritario en esa publicación" : ""}</span>${c.d ? `<p class="cd">${esc(c.d)}</p>` : ""}${items.map(s => sigItem(s, false)).join("")}${nn.map(nitem).join("")}</article>`;
+      return `<article class="ucard" style="--cc:${c.col}"><h3><span style="font-family:var(--display);font-weight:800;font-size:12px;border-radius:6px;padding:3px 7px;${codeStyle(c)}">${c.id}</span>${esc(c.n)}</h3><span class="rec${c.prio ? " p" : ""}">${c.s.length} señal${c.s.length === 1 ? "" : "es"} ${BANK.meta && BANK.meta.tachira ? ` · ${esc(c.rec)} en «Voces de la Frontera»` : ""}${c.prio ? " · prioritario en esa publicación" : ""}</span>${c.d ? `<p class="cd">${esc(c.d)}</p>` : ""}${items.map(s => sigItem(s, false)).join("")}${nn.map(nitem).join("")}</article>`;
     }).join("");
   }
   const extra = senalIds().filter(k => !state.senales[k].cluster && !ucl && nmatch(k));
