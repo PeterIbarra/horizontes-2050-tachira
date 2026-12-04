@@ -1002,7 +1002,7 @@ function renderUni0() {
       const items = c.s.map(id => sigById[id]).filter(match), nn = newOf(c.id).filter(nmatch);
       shown += items.length;
       if (!items.length && !nn.length && (q || ucl !== c.id)) return "";
-      return `<article class="ucard" style="--cc:${c.col}"><h3><span style="font-family:var(--display);font-weight:800;font-size:12px;border-radius:6px;padding:3px 7px;${codeStyle(c)}">${c.id}</span>${esc(c.n)}</h3><span class="rec${c.prio ? " p" : ""}">${c.s.length} señal${c.s.length === 1 ? "" : "es"} · ${esc(c.rec)} en «Voces de la Frontera»${c.prio ? " · prioritario en esa publicación" : ""}</span>${c.d ? `<p class="cd">${esc(c.d)}</p>` : ""}${items.map(s => sigItem(s, false)).join("")}${nn.map(nitem).join("")}</article>`;
+      return `<article class="ucard" style="--cc:${c.col}"><h3><span style="font-family:var(--display);font-weight:800;font-size:12px;border-radius:6px;padding:3px 7px;${codeStyle(c)}">${c.id}</span>${esc(c.n)}</h3><span class="rec${c.prio ? " p" : ""}">${c.s.length} señal${c.s.length === 1 ? "" : "es"} · ${esc(c.rec)}${BANK.meta && BANK.meta.tachira ? " en «Voces de la Frontera»" : ""}${c.prio ? " · prioritario en esa publicación" : ""}</span>${c.d ? `<p class="cd">${esc(c.d)}</p>` : ""}${items.map(s => sigItem(s, false)).join("")}${nn.map(nitem).join("")}</article>`;
     }).join("");
   }
   const extra = senalIds().filter(k => !state.senales[k].cluster && !ucl && nmatch(k));
@@ -1433,7 +1433,7 @@ function md() {
     });
   });
   if (senalIds().length) { o += "## Señales nuevas propuestas por los grupos\n\n"; senalIds().forEach(k => { const s = state.senales[k], g = state.groups[s.grupo], c = byId[s.cluster]; o += `- **${ncode(k)} ${s.nombre}** (${c ? `${c.id} ${c.n}` : "Tema nuevo"}${s.escala ? ` · ${s.escala}` : ""} · ${g ? g.nombre : "—"})${s.descripcion ? `: ${s.descripcion}` : ""}\n`; }); o += "\n"; }
-  o += `---\nBanco de referencia: ${N_SIG} señales de la matriz «Identificación de Señales · Juventud de Fronteras» en 16 clústeres de «Voces de la Frontera» (agrupación propuesta y revisable).\n`;
+  o += BANK.meta && BANK.meta.tachira ? `---\nBanco de referencia: ${N_SIG} señales de la matriz «Identificación de Señales · Juventud de Fronteras» en 16 clústeres de «Voces de la Frontera» (agrupación propuesta y revisable).\n` : `---\nBanco de referencia: ${N_SIG} señales en ${CL.length} clústeres${BANK.meta && BANK.meta.titulo ? ` · ${BANK.meta.titulo}` : ""} (agrupación propuesta y revisable).\n`;
   return o;
 }
 function backup() {
@@ -1446,9 +1446,9 @@ function save(name, data, type) {
   const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-$("#expCsv").onclick = () => save(`relatoria_tachira_2050_${sesion}_${stamp()}.csv`, csv(), "text/csv;charset=utf-8");
-$("#expMd").onclick = () => save(`relatoria_tachira_2050_${sesion}_${stamp()}.md`, md(), "text/markdown;charset=utf-8");
-$("#expJson").onclick = () => save(`respaldo_tachira_2050_${sesion}_${stamp()}.json`, backup(), "application/json");
+$("#expCsv").onclick = () => save(`relatoria_horizontes_2050_${sesion}_${stamp()}.csv`, csv(), "text/csv;charset=utf-8");
+$("#expMd").onclick = () => save(`relatoria_horizontes_2050_${sesion}_${stamp()}.md`, md(), "text/markdown;charset=utf-8");
+$("#expJson").onclick = () => save(`respaldo_horizontes_2050_${sesion}_${stamp()}.json`, backup(), "application/json");
 
 /* ---------- arranque ---------- */
 render();
