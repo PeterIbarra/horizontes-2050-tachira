@@ -49,8 +49,17 @@ revoke all on function public.cambiar_codigo(text) from public;
 grant execute on function public.cambiar_codigo(text) to anon, authenticated;
 
 -- ---------- Tablas del taller ----------
+-- Sesiones: cada sesión del taller tiene sus propios grupos (y, a través de ellos, votos, notas y señales nuevas).
+create table if not exists public.sesiones (
+  id     text primary key check (id ~ '^s[a-z0-9-]{1,40}$'),
+  nombre text not null check (char_length(trim(nombre)) between 1 and 80),
+  creado bigint not null default (extract(epoch from now()) * 1000)::bigint
+);
+insert into public.sesiones (id, nombre) values ('s1', 'Sesión 1') on conflict (id) do nothing;
+
 create table if not exists public.grupos (
   id       text primary key check (id ~ '^g[a-z0-9]{4,40}$'),
+  sesion   text not null default 's1' references public.sesiones(id),
   nombre   text not null default '' check (char_length(nombre) <= 60),
   relator  text not null default '' check (char_length(relator) <= 80),
   cluster  text check (cluster ~ '^C([1-9]|1[0-6])$'),
@@ -100,12 +109,16 @@ create index if not exists votos_grupo_idx   on public.votos (grupo);
 create index if not exists senales_grupo_idx on public.senales (grupo);
 
 -- ---------- Permisos (RLS): se validan en la base de datos ----------
+alter table public.sesiones enable row level security;
 alter table public.grupos  enable row level security;
 alter table public.notas   enable row level security;
 alter table public.votos   enable row level security;
 alter table public.senales enable row level security;
 
 -- Todos pueden leer el tablero
+create policy "leer sesiones" on public.sesiones for select to anon, authenticated using (true);
+create policy "relatores crean sesiones" on public.sesiones for insert to anon, authenticated with check ((select public.es_relator()));
+create policy "relatores editan sesiones" on public.sesiones for update to anon, authenticated using ((select public.es_relator())) with check ((select public.es_relator()));
 create policy "leer grupos"  on public.grupos  for select to anon, authenticated using (true);
 create policy "leer notas"   on public.notas   for select to anon, authenticated using (true);
 create policy "leer votos"   on public.votos   for select to anon, authenticated using (true);
@@ -133,6 +146,7 @@ create policy "relatores borran senales"  on public.senales for delete to anon, 
 -- Privilegios de tabla explícitos (las políticas RLS de arriba deciden qué filas y operaciones se permiten)
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on public.grupos, public.notas, public.votos, public.senales to anon, authenticated;
+grant select, insert, update on public.sesiones to anon, authenticated;
 
 -- ---------- Tiempo real ----------
-alter publication supabase_realtime add table public.grupos, public.notas, public.votos, public.senales;
+alter publication supabase_realtime add table public.sesiones, public.grupos, public.notas, public.votos, public.senales;

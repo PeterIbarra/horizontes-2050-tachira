@@ -565,6 +565,11 @@ circle.ring.on{stroke:var(--brand)!important;stroke-width:1.1!important}
 .bandadd .pill{padding:4px 10px;font-size:12px}
 .ba-opts .small{font-size:11px}
 .rs-hd .bl{white-space:nowrap}
+.sesbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.sesbar label{font-family:var(--display);font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand)}
+.sesbar select{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:700;background:var(--surface);max-width:100%}
+.sesbar input{border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-width:0;flex:0 1 220px}
+.sesbar .small{flex:1 1 220px}
 
 </style>
 </head>
@@ -594,6 +599,13 @@ circle.ring.on{stroke:var(--brand)!important;stroke-width:1.1!important}
   </form>
   <div class="robanner" id="robanner">Estás en <b>modo consulta</b>: todo se actualiza en vivo. En <b>2 · Trascendencia</b> puedes agregar ideas a la rueda de tu grupo. Los relatores entran con su código en <b>Acceso relator/a</b>.</div>
 
+  <div class="sesbar" id="sesbar">
+    <label for="sesSel">Sesión</label>
+    <select id="sesSel" aria-label="Sesión del taller"></select>
+    <input id="sesName" class="rel" maxlength="80" aria-label="Nombre de la sesión" placeholder="Nombre de la sesión">
+    <button class="pill rel" id="sesNew" type="button">+ Nueva sesión</button>
+    <span class="small">Cada sesión guarda sus propios grupos, votos, ruedas y notas.</span>
+  </div>
   <div class="steps" role="tablist">
     <button role="tab" data-step="R" aria-selected="true">Resumen<small>el ejercicio</small></button>
     <button role="tab" data-step="0" aria-selected="false">Universo de señales<small id="ucount">91</small></button>
@@ -731,6 +743,8 @@ const SB_URL = CFG.supabaseUrl || "";
 const SB_KEY = CFG.supabaseKey || "";
 let sb = null, sbW = null, canWrite = false, canNote = true, relCode = "";
 const state = { groups: {}, notes: {}, senales: {}, votos: {} };
+let sesion = null, sesiones = [];
+const sesName = () => ((sesiones.find(x => x.id === sesion) || {}).nombre || "");
 let current = null, step = "R", ring = "a", sortByVotes = false, editingNote = null;
 const queues = {};
 function enqueue(key, fn) { queues[key] = (queues[key] || Promise.resolve()).then(async () => { const r = await fn(); if (r && r.error) throw r.error; }).catch(handleErr); return queues[key]; }
@@ -744,7 +758,7 @@ function uid() { return Date.now().toString(36) + Math.random().toString(36).sli
 function addGroup(nombre) {
   if (!canWrite) return;
   const id = "g" + uid(); mineIds.add(id);
-  const body = { nombre, relator: "", cluster: null, ruedas: [], activa: 1, fusion: {}, porque: "", movidas: [], nuevas: [], timer: null, creado: Date.now() };
+  const body = { sesion, nombre, relator: "", cluster: null, ruedas: [], activa: 1, fusion: {}, porque: "", movidas: [], nuevas: [], timer: null, creado: Date.now() };
   state.groups[id] = body; current = id; render();
   enqueue("g" + id, () => sbW.from("grupos").insert({ id, ...body }));
 }
@@ -976,6 +990,7 @@ $("#uopen").onclick = e => { uopen = !uopen; e.currentTarget.setAttribute("aria-
 /* ---------- render principal ---------- */
 function render() {
   document.body.classList.toggle("ro", !canWrite);
+  if ($("#sesName")) { $("#sesName").disabled = $("#sesNew").disabled = !canWrite; }
   if (wantG && state.groups[wantG]) { current = wantG; wantG = null; }
   sameG = lastRG === current; lastRG = current; tShow();
   const ids = groupIds();
@@ -1264,6 +1279,31 @@ document.addEventListener("keydown", e => { const ta = e.target.closest && e.tar
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest(".wact")) return; const b = e.target.closest && e.target.closest("[data-wst]"); if (!b) { document.querySelectorAll(".wst.open").forEach(x => x.classList.remove("open")); return; } const was = b.classList.contains("open"); document.querySelectorAll(".wst.open").forEach(x => x.classList.remove("open")); if (!was) b.classList.add("open"); });
 document.addEventListener("click", e => { const c = e.target.closest && e.target.closest("circle[data-ring]"); if (!c) return; ring = c.dataset.ring; renderRueda(); const sec = document.querySelector(`[data-sec="${ring}"]`); if (sec) sec.scrollIntoView({ behavior: "smooth", block: "nearest" }); const t = document.querySelector(`textarea[data-band="${ring}"]`); if (t) t.focus({ preventScroll: true }); });
 
+/* ---------- sesiones ---------- */
+function renderSes() {
+  const sel = $("#sesSel"); if (!sel) return;
+  sel.innerHTML = sesiones.map(x => `<option value="${esc(x.id)}"${x.id === sesion ? " selected" : ""}>${esc(x.nombre)}</option>`).join("");
+  setVal($("#sesName"), sesName());
+  $("#sesName").disabled = $("#sesNew").disabled = !canWrite;
+}
+async function switchSesion(id) {
+  if (!id || id === sesion) return;
+  sesion = id; current = null; if (editingNote) stopEdit();
+  state.groups = {}; state.notes = {}; state.votos = {}; state.senales = {}; lastTally = {};
+  try { const u = new URL(location.href); u.searchParams.set("s", id); u.searchParams.delete("g"); history.replaceState(null, "", u); } catch (e) {}
+  render(); if (window.__reload) await window.__reload();
+}
+$("#sesSel").addEventListener("change", e => switchSesion(e.target.value));
+let sesT = null;
+$("#sesName").addEventListener("input", e => { if (!canWrite || !sesion) return; const v = e.target.value.trim().slice(0, 80); if (!v) return; const x = sesiones.find(y => y.id === sesion); if (x) x.nombre = v; clearTimeout(sesT); sesT = setTimeout(() => enqueue("ses", () => sbW.from("sesiones").update({ nombre: v }).eq("id", sesion)), 600); });
+$("#sesNew").onclick = async () => {
+  if (!canWrite) return;
+  const id = "s" + uid(), nombre = `Sesión ${sesiones.length + 1}`;
+  const r = await sbW.from("sesiones").insert({ id, nombre, creado: Date.now() });
+  if (r.error) { handleErr(r.error); return; }
+  sesiones.push({ id, nombre, creado: Date.now() }); await switchSesion(id); showStatus(`Se creó «${nombre}». Puedes cambiarle el nombre en el cuadro de al lado.`, false, 6000);
+};
+
 /* ---------- temporizador (compartido por grupo, en vivo) ---------- */
 let localTimer = { total: 900, left: 900, endsAt: null };
 const fmt = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
@@ -1304,7 +1344,7 @@ function csv() {
   return "﻿" + rows.map(r => r.map(q).join(",")).join("\n");
 }
 function md() {
-  let o = `# Relatoría · Horizontes Venezuela 2050 · Táchira\n\nAnticipando futuros desde las juventudes. Exportado el ${new Date().toLocaleString("es-VE")}.\n\n`;
+  let o = `# Relatoría · Horizontes Venezuela 2050 · Táchira · ${sesName()}\n\nAnticipando futuros desde las juventudes. Exportado el ${new Date().toLocaleString("es-VE")}.\n\n`;
   const all = {}; Object.values(state.votos).forEach(v => { all[v.cluster] = (all[v.cluster] || 0) + 1; });
   const ranked = CL.filter(c => all[c.id]).sort((a, b) => all[b.id] - all[a.id]);
   if (ranked.length) o += `## Votos de todos los grupos\n\n${ranked.map(c => `- ${c.id} · ${c.n}: ${all[c.id]}`).join("\n")}\n\n`;
@@ -1331,7 +1371,7 @@ function md() {
   return o;
 }
 function backup() {
-  return JSON.stringify({ tablero: "Horizontes Venezuela 2050 · Táchira", exportado: new Date().toISOString(), version: 1,
+  return JSON.stringify({ tablero: "Horizontes Venezuela 2050 · Táchira", sesion: { id: sesion, nombre: sesName() }, exportado: new Date().toISOString(), version: 1,
     banco: { senales: N_SIG, clusters: CL.map(c => ({ id: c.id, nombre: c.n, senales: c.s })) },
     datos: { grupos: groupIds().map(id => ({ id, ...state.groups[id] })), votos: Object.entries(state.votos).map(([id, v]) => ({ id, ...v })), notas: Object.entries(state.notes).map(([id, v]) => ({ id, ...v })), senales_nuevas: senalIds().map(id => ({ id, ...state.senales[id] })) } }, null, 2);
 }
@@ -1340,9 +1380,9 @@ function save(name, data, type) {
   const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-$("#expCsv").onclick = () => save(`relatoria_tachira_2050_${stamp()}.csv`, csv(), "text/csv;charset=utf-8");
-$("#expMd").onclick = () => save(`relatoria_tachira_2050_${stamp()}.md`, md(), "text/markdown;charset=utf-8");
-$("#expJson").onclick = () => save(`respaldo_tachira_2050_${stamp()}.json`, backup(), "application/json");
+$("#expCsv").onclick = () => save(`relatoria_tachira_2050_${sesion}_${stamp()}.csv`, csv(), "text/csv;charset=utf-8");
+$("#expMd").onclick = () => save(`relatoria_tachira_2050_${sesion}_${stamp()}.md`, md(), "text/markdown;charset=utf-8");
+$("#expJson").onclick = () => save(`respaldo_tachira_2050_${sesion}_${stamp()}.json`, backup(), "application/json");
 
 /* ---------- arranque ---------- */
 render();
@@ -1377,12 +1417,16 @@ render();
   async function loadAll() {
     if (loading) return loading;
     loading = (async () => {
-      const [g, n, s, vt] = await Promise.all([sb.from("grupos").select("*"), sb.from("notas").select("*"), sb.from("senales").select("*"), sb.from("votos").select("*")]);
-      if (g.error || n.error || s.error || vt.error) { showStatus("No se pudieron cargar los datos. Revisa tu conexión.", true); return; }
-      const ng = {}; g.data.forEach(r => { ng[r.id] = Object.assign(strip(r), pending[r.id] || {}); });
-      const nn = {}; n.data.forEach(r => { nn[r.id] = strip(r); });
-      const ns = {}; s.data.forEach(r => { ns[r.id] = strip(r); });
-      const nv = {}; vt.data.forEach(r => { nv[r.id] = strip(r); });
+      const [ss, g, n, s, vt] = await Promise.all([sb.from("sesiones").select("*").order("creado"), sb.from("grupos").select("*"), sb.from("notas").select("*"), sb.from("senales").select("*"), sb.from("votos").select("*")]);
+      if (ss.error || g.error || n.error || s.error || vt.error) { showStatus("No se pudieron cargar los datos. Revisa tu conexión.", true); return; }
+      sesiones = ss.data;
+      if (!sesion || !sesiones.some(x => x.id === sesion)) { let want = null; try { want = new URLSearchParams(location.search).get("s"); } catch (e) {} sesion = sesiones.some(x => x.id === want) ? want : (sesiones[sesiones.length - 1] || {}).id || null; }
+      const ng = {}; g.data.filter(r => r.sesion === sesion).forEach(r => { ng[r.id] = Object.assign(strip(r), pending[r.id] || {}); });
+      const mine = r => !!ng[r.grupo];
+      const nn = {}; n.data.filter(mine).forEach(r => { nn[r.id] = strip(r); });
+      const ns = {}; s.data.filter(mine).forEach(r => { ns[r.id] = strip(r); });
+      const nv = {}; vt.data.filter(mine).forEach(r => { nv[r.id] = strip(r); });
+      renderSes();
       if (booted) { diffFresh(state.groups, ng); diffFresh(state.notes, nn); diffFresh(state.senales, ns); }
       state.groups = ng; state.notes = nn; state.senales = ns; state.votos = nv;
       if ($("#status").classList.contains("warn") && /cargar|interrumpida/.test($("#status").textContent)) showStatus("");
@@ -1403,25 +1447,30 @@ render();
       live(true, `En vivo · ${peers} pantalla${peers === 1 ? "" : "s"} conectada${peers === 1 ? "" : "s"}${current && here > 1 ? ` · ${here} en este grupo` : ""}`);
     })
     .on("postgres_changes", { event: "*", schema: "public", table: "grupos" }, p => {
+      if (p.eventType !== "DELETE" && p.new.sesion !== sesion) { if (state.groups[p.new.id]) { delete state.groups[p.new.id]; repaint(); } return; }
       if (p.eventType === "INSERT") markFresh(p.new.id);
       if (p.eventType === "DELETE") { const id = p.old.id; delete state.groups[id]; ["notes", "senales", "votos"].forEach(t => Object.keys(state[t]).forEach(k => { if (state[t][k].grupo === id) delete state[t][k]; })); }
       else state.groups[p.new.id] = Object.assign(strip(p.new), pending[p.new.id] || {});
       repaint();
     })
     .on("postgres_changes", { event: "*", schema: "public", table: "notas" }, p => {
+      if (p.eventType !== "DELETE" && !state.groups[p.new.grupo]) return;
       if (p.eventType === "INSERT") markFresh(p.new.id);
       if (p.eventType === "DELETE") delete state.notes[p.old.id]; else state.notes[p.new.id] = strip(p.new);
       if (step === "2") renderRueda(); else if (step === "1") renderDisc(); else if (step === "3" || step === "R") render();
     })
     .on("postgres_changes", { event: "*", schema: "public", table: "votos" }, p => {
+      if (p.eventType !== "DELETE" && !state.groups[p.new.grupo]) return;
       if (p.eventType === "DELETE") delete state.votos[p.old.id]; else state.votos[p.new.id] = strip(p.new);
       onVotes();
     })
     .on("postgres_changes", { event: "*", schema: "public", table: "senales" }, p => {
+      if (p.eventType !== "DELETE" && !state.groups[p.new.grupo]) return;
       if (p.eventType === "INSERT") markFresh(p.new.id);
       if (p.eventType === "DELETE") delete state.senales[p.old.id]; else state.senales[p.new.id] = strip(p.new);
       repaint();
     })
+    .on("postgres_changes", { event: "*", schema: "public", table: "sesiones" }, () => { loadAll(); })
     .subscribe(s => {
       if (s === "SUBSCRIBED") { loadAll(); live(true, "En vivo"); window.__track(); }
       if (s === "CHANNEL_ERROR" || s === "TIMED_OUT" || s === "CLOSED") { live(false, "Reconectando…"); showStatus("Conexión en vivo interrumpida; reintentando…", true); }

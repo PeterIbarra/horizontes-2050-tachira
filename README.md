@@ -2,6 +2,10 @@
 
 *Anticipando futuros desde las juventudes.* Página estática (un solo `index.html`) para el taller participativo de prospectiva con juventudes del Táchira. Sigue la arquitectura del tablero de Mérida: GitHub + Vercel + Supabase. Esta edición usa **un proyecto de Supabase propio**, con datos independientes de los de Mérida.
 
+## Sesiones
+
+El selector «Sesión», sobre las pestañas, separa los talleres. Cada sesión guarda sus propios grupos, votos, ruedas, notas y señales nuevas. Al abrir la página se carga la sesión más reciente; también se puede abrir una sesión concreta con `?s=s1`, `?s=s2`, etc. Los relatores pueden crear una sesión nueva y cambiarle el nombre. Las descargas de la Plenaria corresponden a la sesión seleccionada.
+
 ## Secciones
 
 - **Resumen**: el ejercicio, resultados de la sesión calculados en vivo, banco de señales y antecedentes documentados («Voces de la Frontera» y el informe Signal Studio de la UCAT). Los antecedentes están separados de los resultados de la sesión.
