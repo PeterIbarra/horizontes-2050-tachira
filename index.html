@@ -570,6 +570,10 @@ circle.ring.on{stroke:var(--brand)!important;stroke-width:1.1!important}
 .sesbar select{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:700;background:var(--surface);max-width:100%}
 .sesbar input{border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-width:0;flex:0 1 220px}
 .sesbar .small{flex:1 1 220px}
+.seslabel{font-family:var(--display);font-size:14px;color:var(--ink)}
+body:not(.ro) .seslabel{display:none}
+.ses-cerrada .sesbar{border-color:#e7b84a;background:#fff8e6}
+.ses-cerrada.ro .bandadd,.ses-cerrada.ro #dform{display:none}
 
 </style>
 </head>
@@ -601,10 +605,11 @@ circle.ring.on{stroke:var(--brand)!important;stroke-width:1.1!important}
 
   <div class="sesbar" id="sesbar">
     <label for="sesSel">Sesión</label>
-    <select id="sesSel" aria-label="Sesión del taller"></select>
+    <b class="seslabel" id="sesLabel"></b>
+    <select id="sesSel" class="rel" aria-label="Sesión del taller"></select>
     <input id="sesName" class="rel" maxlength="80" aria-label="Nombre de la sesión" placeholder="Nombre de la sesión">
+    <button class="pill rel" id="sesClose" type="button">Cerrar sesión</button>
     <button class="pill rel" id="sesNew" type="button">+ Nueva sesión</button>
-    <span class="small">Cada sesión guarda sus propios grupos, votos, ruedas y notas.</span>
   </div>
   <div class="steps" role="tablist">
     <button role="tab" data-step="R" aria-selected="true">Resumen<small>el ejercicio</small></button>
@@ -745,6 +750,7 @@ let sb = null, sbW = null, canWrite = false, canNote = true, relCode = "";
 const state = { groups: {}, notes: {}, senales: {}, votos: {} };
 let sesion = null, sesiones = [];
 const sesName = () => ((sesiones.find(x => x.id === sesion) || {}).nombre || "");
+const sesCerrada = () => !!((sesiones.find(x => x.id === sesion) || {}).cerrada);
 let current = null, step = "R", ring = "a", sortByVotes = false, editingNote = null;
 const queues = {};
 function enqueue(key, fn) { queues[key] = (queues[key] || Promise.resolve()).then(async () => { const r = await fn(); if (r && r.error) throw r.error; }).catch(handleErr); return queues[key]; }
@@ -1282,9 +1288,13 @@ document.addEventListener("click", e => { const c = e.target.closest && e.target
 /* ---------- sesiones ---------- */
 function renderSes() {
   const sel = $("#sesSel"); if (!sel) return;
-  sel.innerHTML = sesiones.map(x => `<option value="${esc(x.id)}"${x.id === sesion ? " selected" : ""}>${esc(x.nombre)}</option>`).join("");
+  sel.innerHTML = sesiones.map(x => `<option value="${esc(x.id)}"${x.id === sesion ? " selected" : ""}>${esc(x.nombre)}${x.cerrada ? " (cerrada)" : ""}</option>`).join("");
   setVal($("#sesName"), sesName());
-  $("#sesName").disabled = $("#sesNew").disabled = !canWrite;
+  $("#sesLabel").textContent = sesName() + (sesCerrada() ? " · cerrada (solo consulta)" : "");
+  $("#sesClose").textContent = sesCerrada() ? "Reabrir sesión" : "Cerrar sesión";
+  $("#sesName").disabled = $("#sesNew").disabled = $("#sesClose").disabled = !canWrite;
+  canNote = canWrite || !sesCerrada();
+  document.body.classList.toggle("ses-cerrada", sesCerrada());
 }
 async function switchSesion(id) {
   if (!id || id === sesion) return;
@@ -1296,6 +1306,12 @@ async function switchSesion(id) {
 $("#sesSel").addEventListener("change", e => switchSesion(e.target.value));
 let sesT = null;
 $("#sesName").addEventListener("input", e => { if (!canWrite || !sesion) return; const v = e.target.value.trim().slice(0, 80); if (!v) return; const x = sesiones.find(y => y.id === sesion); if (x) x.nombre = v; clearTimeout(sesT); sesT = setTimeout(() => enqueue("ses", () => sbW.from("sesiones").update({ nombre: v }).eq("id", sesion)), 600); });
+$("#sesClose").onclick = () => {
+  if (!canWrite || !sesion) return; const x = sesiones.find(y => y.id === sesion); if (!x) return;
+  x.cerrada = !x.cerrada; renderSes(); render();
+  enqueue("ses", () => sbW.from("sesiones").update({ cerrada: x.cerrada }).eq("id", sesion));
+  showStatus(x.cerrada ? "Sesión cerrada: los participantes ya no pueden escribir en ella." : "Sesión reabierta: los participantes pueden volver a escribir.", false, 5000);
+};
 $("#sesNew").onclick = async () => {
   if (!canWrite) return;
   const id = "s" + uid(), nombre = `Sesión ${sesiones.length + 1}`;
@@ -1393,7 +1409,7 @@ render();
   const makeW = code => window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "tachira-rel" }, global: { headers: { "x-relator": code } } });
   const RK = "tablero-tachira-relator";
   function setRel(code, client) {
-    relCode = code; canWrite = !!code; sbW = code ? client : sb;
+    relCode = code; canWrite = !!code; sbW = code ? client : sb; canNote = canWrite || !sesCerrada(); renderSes();
     $("#relbtn").textContent = code ? "Relator/a ✓ · Salir" : "Acceso relator/a"; $("#relbtn").classList.toggle("on", !!code);
     try { code ? localStorage.setItem(RK, code) : localStorage.removeItem(RK); } catch (e) {}
     if (!code && editingNote) stopEdit();
@@ -1420,7 +1436,8 @@ render();
       const [ss, g, n, s, vt] = await Promise.all([sb.from("sesiones").select("*").order("creado"), sb.from("grupos").select("*"), sb.from("notas").select("*"), sb.from("senales").select("*"), sb.from("votos").select("*")]);
       if (ss.error || g.error || n.error || s.error || vt.error) { showStatus("No se pudieron cargar los datos. Revisa tu conexión.", true); return; }
       sesiones = ss.data;
-      if (!sesion || !sesiones.some(x => x.id === sesion)) { let want = null; try { want = new URLSearchParams(location.search).get("s"); } catch (e) {} sesion = sesiones.some(x => x.id === want) ? want : (sesiones[sesiones.length - 1] || {}).id || null; }
+      if (!sesion || !sesiones.some(x => x.id === sesion)) { let want = null; try { want = new URLSearchParams(location.search).get("s"); } catch (e) {} const abiertas = sesiones.filter(x => !x.cerrada); sesion = sesiones.some(x => x.id === want) ? want : ((abiertas[abiertas.length - 1] || sesiones[sesiones.length - 1] || {}).id || null); }
+      canNote = canWrite || !sesCerrada();
       const ng = {}; g.data.filter(r => r.sesion === sesion).forEach(r => { ng[r.id] = Object.assign(strip(r), pending[r.id] || {}); });
       const mine = r => !!ng[r.grupo];
       const nn = {}; n.data.filter(mine).forEach(r => { nn[r.id] = strip(r); });
