@@ -1015,7 +1015,8 @@ function setupBankUI() {
   const m = BANK.meta || {};
   $("#unotice").innerHTML = !N_SIG ? `<b>Banco de señales pendiente.</b> El banco de señales de esta sesión todavía no se ha cargado. Mientras tanto, los grupos pueden registrar señales nuevas en 1 · Clasificación.` : m.tachira
     ? `<b>Aportes registrados en la matriz.</b> Estas ${N_SIG} señales provienen de la matriz «Identificación de Señales · Juventud de Fronteras» (una fila de ejemplo excluida). Son aportes de participantes, no hechos verificados de forma independiente. Cada señal conserva su fila de origen; «Relación con el tema» es lo que escribió quien la registró. La ubicación en clústeres es una <b>agrupación temática propuesta y revisable</b>: las implicaciones hacia 2050 se construyen en la sesión.`
-    : `<b>Aportes registrados.</b> ${esc(m.nota || `Estas ${N_SIG} señales son aportes de participantes, no hechos verificados de forma independiente. La agrupación en clústeres es propuesta y revisable.`)}`;
+    : "";
+  $("#unotice").style.display = $("#unotice").innerHTML ? "" : "none";
   $("#ucl").innerHTML = `<option value="">Todos los clústeres</option>` + CL.map(c => `<option value="${c.id}">${c.id} · ${esc(c.n)} (${c.s.length})</option>`).join("");
   ["#msig", "#mdst", "#ncl"].forEach(x => { $(x).innerHTML = ""; });
   $("#eyebrow").textContent = TIT(); document.title = TIT();
