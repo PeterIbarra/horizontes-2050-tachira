@@ -68,7 +68,9 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(22px,3vw,30px);mar
 .empty{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:32px;text-align:center;color:var(--muted)}
 /* Universo */
 .ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
-.ucard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px}
+.ucard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px;overflow:hidden}
+.cillu{margin:-14px -14px 4px;aspect-ratio:16/9;overflow:hidden;border-bottom:3px solid var(--cc);background:var(--sunk)}
+.cillu img{width:100%;height:100%;object-fit:cover;display:block}
 .ucard h3{margin:0;display:flex;gap:8px;align-items:center;font-family:var(--display);font-size:15px}
 .ucard .q{font-size:13px;color:var(--muted);font-style:italic;margin:0}
 .ucard details{border-top:1px solid var(--line);padding-top:6px}
@@ -86,7 +88,7 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(22px,3vw,30px);mar
 .guias .pregunta{font-family:var(--display);font-weight:700;font-size:clamp(17px,2.2vw,22px);line-height:1.3;padding:18px 22px}
 .guias:has(.pregunta){grid-template-columns:minmax(0,1fr)}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.ccard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;align-content:start}
+.ccard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;align-content:start;overflow:hidden}
 .ccard.chosen{outline:3px solid var(--cc);outline-offset:-1px}
 .ccard .hd{display:flex;gap:10px;align-items:flex-start}
 .ccard .code{font-family:var(--display);font-weight:800;font-size:13px;color:#fff;background:var(--cc);border-radius:6px;padding:3px 7px;flex:none}
@@ -977,9 +979,9 @@ function sigItem(s, showCl) {
   const links = (s.links || []).map(u => safeUrl(u)).filter(Boolean);
   const tag = inv ? "Señal complementaria · investigación del equipo" : s.doc ? "Correspondencia explícita en Signal Studio" : "Agrupación propuesta · revisable";
   return `<details data-k="${s.id}"><summary><span>${s.id}</span><b style="font-weight:400">${hl(s.nombre)}</b></summary>
-    <div class="meta2">${s.fila ? `<span><b>Fila</b> ${s.fila} del Excel</span>` : `<span><b>Origen</b> noticia reciente (no está en la matriz)</span>`}${s.fecha ? `<span><b>Fecha</b> ${hl(s.fecha)}</span>` : ""}${s.ubicacion ? `<span><b>Ubicación</b> ${hl(s.ubicacion)}</span>` : ""}${showCl ? `<span><b>Clúster</b> ${c.id} · ${esc(c.n)}</span>` : ""}</div>
+    <div class="meta2">${s.fila ? `<span><b>Fila</b> ${s.fila} del Excel</span>` : (inv ? `<span><b>Origen</b> noticia reciente (no está en la matriz)</span>` : "")}${s.fecha ? `<span><b>Fecha</b> ${hl(s.fecha)}</span>` : ""}${s.ubicacion ? `<span><b>Ubicación</b> ${hl(s.ubicacion)}</span>` : ""}${showCl ? `<span><b>Clúster</b> ${c.id} · ${esc(c.n)}</span>` : ""}</div>
     ${s.descripcion ? `<p>${hl(s.descripcion)}</p>` : ""}
-    ${inv ? (s.porque ? `<p class="relt"><span class="lb">Por qué se incluye · equipo</span>${hl(s.porque)}</p>` : "") : s.relacion ? `<p class="relt"><span class="lb">Relación con el tema · según la matriz</span>${hl(s.relacion)}</p>` : `<p class="small" style="margin-left:52px">La matriz no registra «Relación con el tema» para esta señal.</p>`}
+    ${inv ? (s.porque ? `<p class="relt"><span class="lb">Por qué se incluye · equipo</span>${hl(s.porque)}</p>` : "") : s.relacion ? `<p class="relt"><span class="lb">${s.fila ? "Relación con el tema · según la matriz" : "Relación con el tema · Venezuela 2050"}</span>${hl(s.relacion)}</p>` : `<p class="small" style="margin-left:52px">La matriz no registra «Relación con el tema» para esta señal.</p>`}
     ${links.length || s.fuente ? `<div class="lk">${s.fuente ? `<span>Fuente: ${hl(s.fuente)}</span>` : ""}${links.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Ver fuente${links.length > 1 ? " " + (i + 1) : ""}</a>`).join("")}</div>` : `<p class="small" style="margin-left:52px">Sin fuente registrada en la matriz.</p>`}
     ${s.obs ? `<p class="small" style="margin-left:52px">Observación: ${esc(s.obs)}</p>` : ""}
     <span class="tagp${s.doc ? " doc" : ""}${inv ? " inv" : ""}">${tag}</span>${s.doc ? `<p class="small" style="margin-left:52px">${esc(s.doc)}</p>` : ""}
@@ -1002,11 +1004,11 @@ function renderUni0() {
       const items = c.s.map(id => sigById[id]).filter(match), nn = newOf(c.id).filter(nmatch);
       shown += items.length;
       if (!items.length && !nn.length && (q || ucl !== c.id)) return "";
-      return `<article class="ucard" style="--cc:${c.col}"><h3><span style="font-family:var(--display);font-weight:800;font-size:12px;border-radius:6px;padding:3px 7px;${codeStyle(c)}">${c.id}</span>${esc(c.n)}</h3><span class="rec${c.prio ? " p" : ""}">${c.s.length} señal${c.s.length === 1 ? "" : "es"} ${BANK.meta && BANK.meta.tachira ? ` · ${esc(c.rec)} en «Voces de la Frontera»` : ""}${c.prio ? " · prioritario en esa publicación" : ""}</span>${c.d ? `<p class="cd">${esc(c.d)}</p>` : ""}${items.map(s => sigItem(s, false)).join("")}${nn.map(nitem).join("")}</article>`;
+      return `<article class="ucard" style="--cc:${c.col}">${c.img ? `<div class="cillu"><img src="${esc(c.img)}" alt="${esc(c.n)}" loading="lazy" decoding="async"></div>` : ""}<h3><span style="font-family:var(--display);font-weight:800;font-size:12px;border-radius:6px;padding:3px 7px;${codeStyle(c)}">${c.id}</span>${esc(c.n)}</h3><span class="rec${c.prio ? " p" : ""}">${c.s.length} señal${c.s.length === 1 ? "" : "es"} ${BANK.meta && BANK.meta.tachira ? ` · ${esc(c.rec)} en «Voces de la Frontera»` : ""}${c.prio ? " · prioritario en esa publicación" : ""}</span>${c.d ? `<p class="cd">${esc(c.d)}</p>` : ""}${items.map(s => sigItem(s, false)).join("")}${nn.map(nitem).join("")}</article>`;
     }).join("");
   }
   const extra = senalIds().filter(k => !state.senales[k].cluster && !ucl && nmatch(k));
-  if (extra.length) html += `<article class="ucard" style="--cc:var(--brand)"><h3><span class="ncode">+</span>Temas nuevos (sin clúster)</h3><p class="q">Señales propuestas por los grupos en esta sesión que no encajan en los 16 clústeres.</p>${extra.map(nitem).join("")}</article>`;
+  if (extra.length) html += `<article class="ucard" style="--cc:var(--brand)"><h3><span class="ncode">+</span>Temas nuevos (sin clúster)</h3><p class="q">Señales propuestas por los grupos en esta sesión que no encajan en los ${CL.length} clústeres.</p>${extra.map(nitem).join("")}</article>`;
   $("#ugrid").innerHTML = html || `<div class="empty">Ninguna señal coincide con la búsqueda.</div>`;
   $("#ugrid").classList.toggle("uflat", uview === "fila");
   if (uopen || q) document.querySelectorAll("#ugrid details").forEach(d => d.open = true);
@@ -1109,6 +1111,7 @@ function renderClas0() {
       + (inTo[c.id] || []).filter(sid => sigById[sid].cl !== c.id).map(sid => `<li><span>${sid}</span>${esc(sigById[sid].nombre)}<em>← ${sigById[sid].cl}</em></li>`).join("")
       + newOf(c.id).map(k => `<li><span>${ncode(k)}</span>${esc(state.senales[k].nombre)}<span class="newtag">Nueva</span></li>`).join("");
     return `<article class="ccard${chosen ? " chosen" : ""}" style="--cc:${c.col}">
+      ${c.img ? `<div class="cillu"><img src="${esc(c.img)}" alt="${esc(c.n)}" loading="lazy" decoding="async"></div>` : ""}
       <div class="hd"><span class="code" style="${c.dk ? "color:#2b2100" : ""}">${c.id}</span><div><div class="nm">${esc(c.n)}</div><div class="ct">${c.s.length} señales${newOf(c.id).length ? ` · ${newOf(c.id).length} nueva${newOf(c.id).length > 1 ? "s" : ""}` : ""}</div></div></div>
       <div class="vote"><button data-vote="${c.id}" data-d="-1" aria-label="Quitar un voto a ${esc(c.n)}">−</button><span class="n">${n}</span><button data-vote="${c.id}" data-d="1" aria-label="Sumar un voto a ${esc(c.n)}">+</button><span class="dots">${"<i></i>".repeat(Math.min(n, 20))}</span></div>
       <details data-k="${c.id}"><summary>Ver señales</summary><ul>${items}</ul></details>
